@@ -26,13 +26,13 @@ Pick its mood first. **Sweet** is kind about it. **Sarcastic** is not. **Paranoi
 | **Machine** | Phone, tablet or computer, and its processor cores |
 | **Screen** | How much of your screen it gets |
 | **Battery** | Your battery level, if your browser shares it |
-| **Patience** | How fast you are pressing keys |
-| **Memory** | How many visits you have made. This one bakes a real cookie |
 | **Temperature** | How warm it is where you are, if you share your location |
+| **Memory** | How many visits you have made. This one bakes a real cookie |
+| **Eat cookie** | Nothing. It erases every trace of you on this site |
 
 ### Is it spying on me?
 
-No. Each key reads one small detail, and only when you press it. There is no account and no tracking, and the only thing it saves is a visit count, in a cookie that expires after 30 days.
+No. Each key reads one small detail, and only when you press it. There is no account and no tracking, and the only thing it saves is a visit count, in a cookie. Press **Eat cookie** to delete it, or it expires by itself after 30 days.
 
 **Temperature** is the one key that needs outside help. Your browser asks for your permission first. If you say yes, your location is rounded to about 10 km and sent to [Open-Meteo](https://open-meteo.com/), a weather service, to look up the temperature. Crumbs doesn't store it, though Open-Meteo may keep it in its server logs for up to 90 days. If you say no, the phone has something to say about that too.
 
