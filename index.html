@@ -143,9 +143,8 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;paddin
 #pic .back::before{display:none}
 #pic .back:focus-visible{outline:3px solid var(--k);outline-offset:-3px}
 #pipes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#pipes path{fill:none;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:1}
-#pipes.go path{animation:flow var(--t) linear both}
-@keyframes flow{from{stroke-dashoffset:1}}
+#pipes path{fill:none;stroke-linejoin:round}
+#pipes .cap{stroke-linecap:round}
 #note{position:relative;height:108px;margin-top:4px;font-size:20px;line-height:1.05;scroll-margin-bottom:12px}
 #note div{position:absolute;top:0;width:max-content;white-space:nowrap}
 #note.R div{text-align:right}
@@ -392,9 +391,9 @@ const TAP=[[164,828],[340,872],[671,828],[165,1005],[340,1050],[670,1005],[174,1
 const TOP=608,END=1392;
 $('pic').insertAdjacentHTML('beforeend',HELP.map(([n],i)=>`<button type="button" class="key ${i===9?'back':''}" id="h${i}" aria-label="${n}: what it does" aria-expanded="false" style="--r:${i<9?[7,0,-7][i%3]:0}deg"></button>`).join(''));
 $('stage').insertAdjacentHTML('beforeend','<div id="note" aria-hidden="true"><div><b><em></em><i></i></b><span><em></em><i></i></span><span><em></em><i></i></span></div></div><svg id="pipes" aria-hidden="true"></svg>');
-let shown=-1,job2=0;
+let shown=-1,job2=0,frame=0,grown=1;
 /* One continuous line with soft bends. */
-const bend=(p,R=12)=>{
+const bend=(p,R=14)=>{
   let d=`M${p[0]}`;
   for(let i=1;i<p.length-1;i++){
     const[a,b,c]=[p[i-1],p[i],p[i+1]],to=q=>{const L=Math.hypot(q[0]-b[0],q[1]-b[1]),k=Math.min(R,L/2)/L;return[b[0]+(q[0]-b[0])*k,b[1]+(q[1]-b[1])*k]};
@@ -421,9 +420,20 @@ const drawPipe=()=>{
   const word=[...box.firstElementChild.children].reduce((n,e)=>n+e.getBoundingClientRect().width,0);
   const stop=side==='R'?lane-15-word:lane+15+word;
   const p=side==='M'?[[a,b],[a,line],[stop,line]]:[[a,b],[lane,b],[lane,line],[stop,line]];
-  const d=bend(p),path=(c,w,m='')=>`<path pathLength="1" d="${d}" stroke="${c}" stroke-width="${w}" ${m}/>`;
-  $('pipes').innerHTML=path('#0b0b04',8)+path('#8d9018',6)+path('#c6ca27',4.4,'transform="translate(-.5 -.5)"')+path('#e9ec8c',1,'transform="translate(-1.2 -1.2)"');
-  return p.slice(1).reduce((n,q,i)=>n+Math.abs(q[0]-p[i][0])+Math.abs(q[1]-p[i][1]),0);
+  /* A cylinder: stacked strokes from the dark rim to the lit top edge. */
+  const d=bend(p),tube=[['#0b0b04',11,0],['#66690f',9,0],['#94981b',7.4,-.3],['#c6ca27',5.4,-.6],['#dfe25f',2.8,-1.2],['#f7f8cd',1,-1.7]];
+  $('pipes').innerHTML=tube.map(([c,w,o])=>`<g stroke="${c}" stroke-width="${w}" transform="translate(${o} ${o})"><path class="cap" d="M${p[0]}h.01"/><path class="run" d="${d}"/></g>`).join('')
+    +'<g id="mouth"><ellipse rx="2.9" ry="5" fill="#0b0b04"/><ellipse rx="2.2" ry="4.300" fill="#e9ec8c"/><ellipse cx=".3" rx="1.200" ry="2.900" fill="#4b4d0c"/></g>';
+  extend(grown);
+  return $('pipes').querySelector('.run').getTotalLength();
+};
+/* Show the first part of the tube, f from 0 to 1, with its open end in front. */
+const extend=f=>{
+  grown=f;const runs=$('pipes').querySelectorAll('.run');if(!runs.length)return;
+  const L=runs[0].getTotalLength(),l=L*f,q=runs[0].getPointAtLength(l),o=runs[0].getPointAtLength(Math.max(0,l-1.5));
+  runs.forEach(e=>{e.style.strokeDasharray=`${l} ${L+20}`});
+  const turn=l<2?Math.atan2(...(z=>[z.y-q.y,z.x-q.x])(runs[0].getPointAtLength(2))):Math.atan2(q.y-o.y,q.x-o.x);
+  $('mouth').setAttribute('transform',`translate(${q.x} ${q.y}) rotate(${turn*180/Math.PI})`);
 };
 /* The unwritten part keeps its place but stays invisible, so nothing moves
    while the text appears. */
@@ -436,9 +446,9 @@ const write=n=>{
   [...$('note').firstElementChild.children].forEach((el,k)=>el.firstChild.classList.toggle('now',k===mark));
 };
 const helpOff=()=>{
-  clearTimeout(job2);clearInterval(job2);
+  clearTimeout(job2);cancelAnimationFrame(frame);grown=1;
   if(shown>=0){$('h'+shown).classList.remove('on');$('h'+shown).setAttribute('aria-expanded',false)}
-  shown=-1;write(0);$('note').classList.remove('typing');$('pipes').classList.remove('go');$('pipes').innerHTML='';
+  shown=-1;write(0);$('note').classList.remove('typing');$('pipes').innerHTML='';
 };
 const build=i=>{
   const again=i===shown;helpOff();
@@ -447,15 +457,25 @@ const build=i=>{
   shown=i;write(0);
   $('h'+i).classList.add('on');$('h'+i).setAttribute('aria-expanded',true);
   $('told').textContent=HELP[i][0]+'. '+HELP[i][1]+' '+HELP[i][2];
-  const len=drawPipe(),total=size(i),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const still=matchMedia('(prefers-reduced-motion:reduce)').matches,total=size(i);
+  grown=still?1:0;const len=drawPipe();
   $('note').scrollIntoView({block:'nearest',behavior:still?'auto':'smooth'});
   if(still)return write(total);
-  const sec=Math.min(1,Math.max(.4,len/620));
-  $('pipes').style.setProperty('--t',sec+'s');$('pipes').classList.add('go');
-  job2=setTimeout(()=>{
-    $('pipes').classList.remove('go');$('note').classList.add('typing');beeps(FX.typed);
-    let n=0;job2=setInterval(()=>{write(++n);if(n>=total){clearInterval(job2);$('note').classList.remove('typing')}},22);
-  },sec*1000+80);
+  /* 1. the tube grows at a steady pace; 2. the title types; 3. line by line. */
+  const ms=Math.min(1500,Math.max(750,len*2.4));let from=0;
+  const step=now=>{
+    from||=now;const f=Math.min(1,(now-from)/ms);extend(f);
+    if(f<1){frame=requestAnimationFrame(step);return}
+    $('note').classList.add('typing');beeps(FX.typed);
+    const ends=[HELP[i][0].length,HELP[i][0].length+HELP[i][1].length];let n=0;
+    const next=()=>{
+      write(++n);
+      if(n>=total)job2=setTimeout(()=>$('note').classList.remove('typing'),500);
+      else job2=setTimeout(next,ends.includes(n)?260:26);
+    };
+    job2=setTimeout(next,160);
+  };
+  frame=requestAnimationFrame(step);
 };
 $('pic').addEventListener('scroll',()=>{$('pic').scrollTop=0});
 $('pic').addEventListener('click',e=>{const b=e.target.closest('.key');if(b)build(+b.id.slice(1))});
@@ -470,7 +490,7 @@ const route=()=>{
 };
 addEventListener('hashchange',route);
 document.fonts?.ready.then(()=>helping&&shown>=0&&drawPipe());
-let lastW=0;const fit=new ResizeObserver(()=>{const W=$('stage').clientWidth;if(W&&W!==lastW){const first=!lastW;lastW=W;if(!first){$('pipes').classList.remove('go');drawPipe()}}});fit.observe($('stage'));
+let lastW=0;const fit=new ResizeObserver(()=>{const W=$('stage').clientWidth;if(W&&W!==lastW){const first=!lastW;lastW=W;if(!first)drawPipe()}});fit.observe($('stage'));
 route();
 
 addEventListener('keydown',e=>{
