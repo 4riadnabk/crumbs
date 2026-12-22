@@ -318,10 +318,11 @@ $('up').addEventListener('click',()=>move(-1));
 $('dn').addEventListener('click',()=>move(1));
 $('ok').addEventListener('click',confirmTone);
 
-/* Back restores the opening screen. The mood stays as chosen. */
+/* Back restores the opening screen and the uneaten corner. The mood stays as chosen. */
 const HOME=$('how').textContent;
 $('back').addEventListener('click',()=>{
   job++;cur=null;hush();beeps(FX.back);seen.clear();
+  bites=0;setBite();$('bits').classList.remove('go');
   document.querySelectorAll('.key').forEach(b=>b.classList.remove('on'));
   $('ct').textContent='0/9';$('hh').textContent='Nine keys';$('how').textContent=HOME;type(HELLO[tone]);
 });
