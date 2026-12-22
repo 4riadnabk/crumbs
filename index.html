@@ -112,8 +112,10 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;paddin
 #list li[aria-selected=true]::after{content:"on"}
 #horn{width:112px;margin:auto;fill:currentColor;shape-rendering:crispEdges}
 #horn.off .w{display:none}
+#ludwig{display:none;width:192px;height:192px;margin:auto;image-rendering:pixelated}
+.ringing #horn{display:none}.ringing #ludwig{display:block}
 @media(max-width:679px){.panel{max-width:none}}
-@media(max-width:479px){#soft{grid-template-rows:44px 190px 104px}#info{grid-template-rows:44px 0 104px}#info .body{border-bottom:0;padding:0}#horn{display:none}}
+@media(max-width:479px){#soft{grid-template-rows:44px 190px 104px}#info{grid-template-rows:44px 210px 104px}}
 </style>
 <section class="panel" id="soft">
 <h2 id="lt">- Choose mood -</h2>
@@ -125,7 +127,7 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;paddin
 </section>
 <section class="panel" id="info">
 <h2>- Choose sound -</h2>
-<div class="body"><svg id="horn" viewBox="0 0 28 20" aria-hidden="true"></svg></div>
+<div class="body"><svg id="horn" viewBox="0 0 28 20" aria-hidden="true"></svg><canvas id="ludwig" width="64" height="64" aria-hidden="true"></canvas></div>
 <div class="ctl">
 <span>Sound</span><button type="button" id="sound" class="box" aria-label="Sound" aria-pressed="true"><b>On</b></button>
 <span>Ringtone</span><button type="button" id="ring" class="box" aria-label="Play ringtone"><b>Play</b></button>
@@ -334,7 +336,59 @@ const FX={
   back:[[988,0,.07]],
   typed:[[1976,0,.07],[1976,.12,.07]]
 };
-const hush=()=>{if(!ringing)return;clearTimeout(ringing.timer);ringing.out.disconnect();ringing=null;$('ring').firstChild.textContent='Play';$('ring').setAttribute('aria-label','Play ringtone')};
+/* Ludwig: a 64 x 64 pixel dancer, redrawn from poses while the phone rings.
+   Each pose lists head, neck, hip, then elbow/hand and knee/foot per side. */
+const POSES=(()=>{
+  const kick=[[-1,17],[0,27],[0,41],[-13,24],[-17,12],[12,23],[19,14],[-1,50],[-2,59],[10,42],[21,45]];
+  const dip=[[0,20],[0,30],[0,43],[-12,33],[-18,26],[12,33],[18,26],[-7,50],[-5,59],[7,50],[5,59]];
+  const jump=[[0,15],[0,25],[0,38],[-13,20],[-19,9],[13,20],[19,9],[-8,45],[-12,54],[8,45],[12,54]];
+  const flip=p=>[0,1,2,5,6,3,4,9,10,7,8].map(i=>[-p[i][0],p[i][1]]);
+  return[kick,dip,flip(kick),dip,jump,dip];
+})();
+const Y=['#8d9018','#c6ca27','#eaee3a','#fbfcb4'],SILVER=['#5e5d58','#8f8e87','#c3c2ba','#f4f3ee'],WHITE=['#a9a8a0','#d9d8d0','#f4f3ee','#ffffff'],INK='#0b0b04';
+const drawLudwig=beat=>{
+  const c=$('ludwig').getContext('2d'),n=Math.floor(beat),f=beat-n,e=f<.6?(f/.6)**2*(3-2*f/.6):1;
+  const A=POSES[n%6],B=POSES[(n+1)%6],P=A.map((a,i)=>[32+a[0]+(B[i][0]-a[0])*e,a[1]+(B[i][1]-a[1])*e]);
+  const[head,neck,hip,eL,hL,eR,hR,kL,fL,kR,fR]=P,flop=(B[0][1]-A[0][1])*(e<1?.5:0),px=(x,y,k)=>{c.fillStyle=k;c.fillRect(Math.round(x),Math.round(y),1,1)};
+  /* Fill a set of rounded strokes: ink rim, then tones by how the surface
+     faces the light at the top left. */
+  const solid=(parts,tone)=>{
+    for(let y=0;y<64;y++)for(let x=0;x<64;x++){
+      let m=9,l=0;
+      for(const[a,b,R]of parts){
+        const dx=b[0]-a[0],dy=b[1]-a[1],k=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy||1))),ox=x-a[0]-dx*k,oy=y-a[1]-dy*k,d=Math.hypot(ox,oy)-R;
+        if(d<m){m=d;l=-(ox*.6+oy*.8)/R}
+      }
+      if(m<1.1)px(x,y,m>0?INK:tone[l>.62?3:l>.05?2:l>-.55?1:0]);
+    }
+  };
+  c.clearRect(0,0,64,64);
+  solid([[neck,hip,4.2],[hip,kL,3],[kL,fL,2.8],[hip,kR,3],[kR,fR,2.8]],Y);
+  /* A wild mane: strands swept up and out, tips lagging behind the head. */
+  const[x,y]=head,strand=(dx,dy,ex,ey)=>[[[x+dx,y+dy],[x+(dx+ex)/2,y+(dy+ey)/2-flop*.5],2.6],[[x+(dx+ex)/2,y+(dy+ey)/2-flop*.5],[x+ex,y+ey-flop],1.3]];
+  solid([[-5,4,-11,7],[-6,1,-13,1],[-6,-2,-13,-5],[-5,-5,-10,-10],[-2,-6,-5,-13],[2,-6,2,-12],[4,-5,9,-12],[6,-3,13,-7],[6,0,13,-1],[5,4,11,6]].flatMap(q=>strand(...q)),SILVER);
+  solid([[head,head,6]],Y);
+  solid([[[neck[0]-4,neck[1]+2],eL,2.5],[eL,hL,2.5]],Y);
+  for(let i=1;i<11;i++)px(hR[0]+i*.6,hR[1]-i*.8,'#ffffff');
+  solid([[[neck[0]+4,neck[1]+2],eR,2.5],[eR,hR,2.5]],Y);
+  solid([[[neck[0]-1.500,neck[1]],[neck[0]+1.500,neck[1]],1.6],[[neck[0],neck[1]+1],[neck[0],neck[1]+4],1.2]],WHITE);
+  /* The famous scowl. */
+  const X=Math.round(x),V=Math.round(y);
+  for(const[a,b]of[[-4,-2],[-3,-2],[-2,-1],[4,-2],[3,-2],[2,-1],[-3,0],[3,0],[-1,3],[0,3],[1,3],[-2,4],[2,4]])px(X+a,V+b,INK);
+};
+let dancing=0;
+const dance=()=>{
+  $('info').classList.add('ringing');
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return drawLudwig(0);
+  const from=performance.now();let last=-1;
+  const step=now=>{
+    /* One pose every two notes, at the frame rate of an old GIF. */
+    const k=Math.floor((now-from)/70);if(k!==last){last=k;drawLudwig(Math.max(0,k*70/(STEP*2000)))}
+    dancing=requestAnimationFrame(step);
+  };
+  dancing=requestAnimationFrame(step);
+};
+const hush=()=>{if(!ringing)return;cancelAnimationFrame(dancing);$('info').classList.remove('ringing');clearTimeout(ringing.timer);ringing.out.disconnect();ringing=null;$('ring').firstChild.textContent='Play';$('ring').setAttribute('aria-label','Play ringtone')};
 /* Ringtone: opening of W. A. Mozart, "Rondo alla Turca", K. 331 (1783).
    Public domain. Notes checked against the Mutopia Project score
    Mutopia-2015/08/13-108 (CC0-1.0). One-voice version for a phone speaker.
@@ -352,6 +406,7 @@ const ringtone=()=>{
   const out=actx.createGain();out.connect(speaker);
   for(let k=0;k<2;k++){let at=t+k*RLEN;for(const[f,n]of RING){if(f)note(f,at,n*STEP*.9,.06,'square',out);at+=n*STEP}}
   ringing={out,timer:setTimeout(hush,RLEN*2000)};
+  dance();
   $('ring').firstChild.textContent='Stop';$('ring').setAttribute('aria-label','Stop ringtone');
 };
 const setSound=v=>{sound=v;if(!v)hush();$('sound').firstChild.textContent=v?'On':'Off';$('sound').setAttribute('aria-pressed',v);$('horn').classList.toggle('off',!v)};
