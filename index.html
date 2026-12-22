@@ -60,14 +60,15 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;paddin
 /* DOS-style menu, top left on both screens */
 .dos{display:flex;height:44px;padding-left:8px;font-size:22px;line-height:28px}
 .dos a{display:grid;place-items:center;height:44px;color:inherit;text-decoration:none}
-.dos span{padding:0 10px}
+.dos span{padding:0 9px;white-space:nowrap}
+@media(max-width:359px){.dos{padding-left:2px;font-size:20px}.dos span{padding:0 6px}}
 .dos u{text-underline-offset:3px}
 .dos a[aria-current] span{background:var(--y);color:#000}
 .dos a:focus-visible{outline-offset:-4px}
 @media(hover:hover){.dos a:hover span{background:var(--y);color:#000}}
 [hidden]{display:none!important}
 </style>
-<nav class="dos" aria-label="Screens"><a href="#phone" id="goP" aria-current="page"><span><u>P</u>hone</span></a><a href="#instructions" id="goI"><span><u>I</u>nstructions</span></a></nav>
+<nav class="dos" aria-label="Screens"><a href="#phone" id="goP" aria-current="page"><span><u>P</u>hone</span></a><a href="#instructions" id="goI"><span><u>I</u>nstructions</span></a><a href="#how-it-works" id="goH"><span><u>H</u>ow it works</span></a></nav>
 <main class="lay" id="phone-screen">
 <section class="pad" aria-label="Crumbs phone">
 <img src="phone.webp" width="816" height="1440" alt="" draggable="false">
@@ -109,10 +110,10 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;paddin
 #list li.at span{background:var(--y);color:#000}
 #list li::after{content:"";justify-self:end;font-size:18px}
 #list li[aria-selected=true]::after{content:"on"}
-#hh{font-size:24px;line-height:1.2;text-transform:uppercase;margin-bottom:6px}
-#how{font-size:19px;line-height:1.1;text-wrap:balance}
+#horn{width:112px;margin:auto;fill:currentColor;shape-rendering:crispEdges}
+#horn.off .w{display:none}
 @media(max-width:679px){.panel{max-width:none}}
-@media(max-width:479px){#soft{grid-template-rows:44px 190px 104px}}
+@media(max-width:479px){#soft{grid-template-rows:44px 190px 104px}#info{grid-template-rows:44px 0 104px}#info .body{border-bottom:0;padding:0}#horn{display:none}}
 </style>
 <section class="panel" id="soft">
 <h2 id="lt">- Choose mood -</h2>
@@ -123,8 +124,8 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;paddin
 </div>
 </section>
 <section class="panel" id="info">
-<h2>- How it knows -</h2>
-<div class="body"><h3 id="hh">Nine keys</h3><p id="how">Each key reads one small detail, and only when you press it. Temperature asks for your location first.</p></div>
+<h2>- Choose sound -</h2>
+<div class="body"><svg id="horn" viewBox="0 0 28 20" aria-hidden="true"></svg></div>
 <div class="ctl">
 <span>Sound</span><button type="button" id="sound" class="box" aria-label="Sound" aria-pressed="true"><b>On</b></button>
 <span>Ringtone</span><button type="button" id="ring" class="box" aria-label="Play ringtone"><b>Play</b></button>
@@ -161,10 +162,33 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;paddin
 <div id="stage"><div id="pic"><img src="phone.webp" alt="The Crumbs keypad"></div></div>
 </main>
 
+<style>
+/* How it works: a list of the keys, and the reason behind the chosen one */
+.why{max-width:340px;margin:auto;padding:0 16px 28px}
+.why h2{font-size:22px;line-height:44px;text-align:center;text-transform:uppercase}
+#keysList{list-style:none;margin:0;padding:10px 0;border-block:2px solid;font-size:22px;line-height:1;text-transform:uppercase}
+#keysList:focus-visible{outline-offset:4px}
+#keysList li{display:grid;grid-template-columns:26px minmax(0,1fr) 26px;align-items:center;height:38px;text-align:center;cursor:pointer}
+#keysList li::before{content:"";border:7px solid #0000;border-left:12px solid #0000;border-right:0;justify-self:start}
+#keysList li span{line-height:30px}
+#keysList li[aria-selected=true]::before{border-left-color:var(--y)}
+#keysList li[aria-selected=true] span{background:var(--y);color:#000}
+#because{min-height:128px;padding-top:14px;font-size:20px;line-height:1.1;text-align:justify}
+#because i{font-style:normal;visibility:hidden}
+#because.typing em::after{content:"_";position:absolute}
+#because em{font-style:normal}
+</style>
+<main class="why" id="how-screen" hidden>
+<h2 id="wt">- How it works -</h2>
+<ul id="keysList" role="listbox" tabindex="0" aria-labelledby="wt"></ul>
+<p id="because" aria-hidden="true"><em></em><i></i></p>
+<p id="heard" class="sr" aria-live="polite"></p>
+</main>
+
 <script>
 {
 const $=i=>document.getElementById(i), pick=a=>a[Math.random()*a.length|0];
-let tone=1, sound=true, cur=null, timer=0, actx, bakedNow=false, mem=0, bites=0;
+let tone=1, sound=true, cur=null, timer=0, actx, bakedNow=false, mem=0, bites=0, why=0;
 const seen=new Set();
 
 /* The one real cookie: how many visits pressed Memory. Falls back to
@@ -212,36 +236,32 @@ const measure=async()=>{
 };
 const langName=c=>{try{return new Intl.DisplayNames(['en'],{type:'language'}).of(c.split('-')[0])}catch{return c}};
 
-/* Each read() returns lines [sweet, sarcastic, paranoid] and how it knew. */
+/* Each read() returns lines [sweet, sarcastic, paranoid]. */
 const K=[
 {id:'Language',c:'#ff6b5e',read(){
   const l=[...new Set((navigator.languages?.length?navigator.languages:[navigator.language||'en']).map(langName))],a=l[0],b=l[1];
-  return{say:b?[`${a} and ${b}? What a lovely brain.`,`${a}, with a side of ${b}. Show-off.`,`${a} in public. ${b} in secret. Noted.`]:[`${a}! I love how you say things.`,`${a} only. Bold commitment.`,`${a}. Or is that what you want me to think?`],
-  how:'Your browser sends its preferred languages to every site, so pages can greet you in the right one.'}}},
+  return{say:b?[`${a} and ${b}? What a lovely brain.`,`${a}, with a side of ${b}. Show-off.`,`${a} in public. ${b} in secret. Noted.`]:[`${a}! I love how you say things.`,`${a} only. Bold commitment.`,`${a}. Or is that what you want me to think?`]}}},
 {id:'Clock',c:'#ffffff',read(){
   const d=new Date(),h=d.getHours(),t=String(h).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
   const s=h<6?['The moon says rest soon.','Go to bed.','Who else is awake? Exactly.']:h<12?['Good morning, sunshine.','Coffee first. Buttons later.','Early. Too early. Who sent you?']:h<19?['Hope today is being kind.','Busy day at work, I see.','Broad daylight. Brave.']:['Time to get cozy.','Prime time, and you chose buttons.','It is dark out. They like that.'];
-  return{say:s.map(x=>`${t}. ${x}`),how:'Any page can read the clock on your device. It is how calendars and countdowns work.'}}},
+  return{say:s.map(x=>`${t}. ${x}`)}}},
 {id:'Mood',c:'#8fd3ff',read(){
   const dark=matchMedia('(prefers-color-scheme:dark)').matches;
-  return{say:dark?['Dark mode. Soft on the eyes, like you.','Dark mode. How mysterious. How common.','Dark mode. Good. They cannot see us.']:['Light mode! A little ray of sun.','Light mode. On purpose?','Light mode. We are completely exposed.'],
-  how:'Your device tells pages whether you prefer light or dark, so they can match.'}}},
+  return{say:dark?['Dark mode. Soft on the eyes, like you.','Dark mode. How mysterious. How common.','Dark mode. Good. They cannot see us.']:['Light mode! A little ray of sun.','Light mode. On purpose?','Light mode. We are completely exposed.']}}},
 {id:'Machine',c:'#ffcf33',read(){
   const n=navigator.hardwareConcurrency,touch=matchMedia('(pointer:coarse)').matches,d=touch?(Math.min(screen.width,screen.height)<600?'phone':'tablet'):'computer';
-  return{say:n?[`A ${d} with ${n} cores, all cheering for you.`,`A ${d} with ${n} cores. All of them running tabs.`,`A ${d}. It says ${n} cores. What is it hiding?`]:[`A lovely ${d}. It takes after you.`,`A ${d} that refuses to share its specs. Moody.`,`Your ${d} will not talk. Smart ${d}.`],
-  how:'Pages can see if you use touch or a mouse, and roughly how many processor cores you have. Some browsers round the number.'}}},
+  return{say:n?[`A ${d} with ${n} cores, all cheering for you.`,`A ${d} with ${n} cores. All of them running tabs.`,`A ${d}. It says ${n} cores. What is it hiding?`]:[`A lovely ${d}. It takes after you.`,`A ${d} that refuses to share its specs. Moody.`,`Your ${d} will not talk. Smart ${d}.`]}}},
 {id:'Screen',c:'#b79bff',read(){
   const p=Math.max(1,Math.min(100,Math.round(innerWidth*innerHeight/(screen.width*screen.height)*100)));
-  return{say:p>70?[`I get ${p}% of your screen. I feel special.`,`${p}% of your screen. Clingy, but fine.`,`${p}% of your screen. No room for witnesses.`]:[`I get ${p}% of your screen. It is cozy in here.`,`Only ${p}% of your screen. Rude.`,`${p}% of your screen. What is in the other ${100-p}%?`],
-  how:'Pages know the size of their window and of your screen. That is how layouts fit phones and big monitors.'}}},
+  return{say:p>70?[`I get ${p}% of your screen. I feel special.`,`${p}% of your screen. Clingy, but fine.`,`${p}% of your screen. No room for witnesses.`]:[`I get ${p}% of your screen. It is cozy in here.`,`Only ${p}% of your screen. Rude.`,`${p}% of your screen. What is in the other ${100-p}%?`]}}},
 {id:'Battery',c:'#ff9f45',async read(){
   try{
     const b=await navigator.getBattery(),p=Math.round(b.level*100);
     const say=b.charging?[`${p}% and charging. Recharge yourself too.`,`${p}%, plugged in. Commitment issues solved.`,`${p}%. That cable goes somewhere. Follow it.`]:p<25?[`${p}%. Go find your charger, dear.`,`${p}%. Living dangerously.`,`${p}%. They are draining it. I knew it.`]:[`${p}%. Plenty of time together.`,`${p}%. Overachiever.`,`${p}%. Unplugged. Untraceable. Nice.`];
-    return{say,how:'Chrome, Edge and similar browsers can share the battery level. Desktop computers usually answer 100% and charging.'}
-  }catch{return{say:['Your browser keeps this one private. Good friend.','Your browser will not snitch. Respect.','Battery: classified. Finally, a professional.'],how:'Safari, Firefox and some locked-down pages refuse to share the battery level. This is what a no looks like.'}}}},
+    return{say}
+  }catch{return{say:['Your browser keeps this one private. Good friend.','Your browser will not snitch. Respect.','Battery: classified. Finally, a professional.']}}}},
 {id:'Temperature',c:'#e39a55',
-wait:{say:['Peeking out of your window...','Checking outside, since you will not...','Contacting the satellites. Act normal...'],how:'Your browser asks before sharing your location. If you say yes, a rounded version goes to Open-Meteo, a weather service.'},
+wait:{say:['Peeking out of your window...','Checking outside, since you will not...','Contacting the satellites. Act normal...']},
 async read(){
   useF??=prefersF();
   try{
@@ -252,21 +272,20 @@ async read(){
       :c<24?['As lovely as you are.','Perfect. And you are here, pressing buttons.','Too perfect. Who is controlling it?']
       :c<32?['Warm, just like you.','Lovely out there. Shame about the screen.','Warm. The satellites must be close.']
       :['Drink some water, sunshine.','You are basically toast.','The heat is a cover. But for what?'];
-    return{temp:true,say:s.map(x=>`${t}. ${x}`),how:`You allowed your location, and Open-Meteo knew the weather there. ${useF===prefersF()?`${useF?'°F':'°C'} follows your browser’s region. `:''}Press again for ${useF?'°C':'°F'}.`};
+    return{temp:true,say:s.map(x=>`${t}. ${x}`)};
   }catch(e){
-    return e?.code===1?{say:['No location? No problem. Stay cozy.','No location? Fine. Stick a hand out the window.','You hid your location. Finally, a professional.'],how:'Your location was not shared, so there is no temperature. You can allow it for this page in your browser settings.'}
-    :{say:['The sky is not answering. Try again soon?','The weather is ignoring us. Typical.','No signal. They cut the weather line.'],how:'Your location or the weather service did not respond. Press the key again in a moment.'};
+    return e?.code===1?{say:['No location? No problem. Stay cozy.','No location? Fine. Stick a hand out the window.','You hid your location. Finally, a professional.']}
+    :{say:['The sky is not answering. Try again soon?','The weather is ignoring us. Typical.','No signal. They cut the weather line.']};
   }}},
 {id:'Memory',c:'#ffb3cc',read(){
-  let{n}=jar.read();let w;
-  if(!bakedNow||!n){n++;w=jar.write(n);bakedNow=true}else w=jar.read().where;
-  const how={cookie:'This is the real cookie. It holds one number, your visit count, and expires in 30 days. Other sites cannot read it.',storage:'Cookies are blocked here, so the count is in this browser’s local storage instead. It holds one number and works like a cookie.',memory:'Your browser blocks cookies and storage here, so the pad will forget you when the page closes.'}[w];
-  return{say:n===1?['Nice to meet you! I baked you a cookie.','New here? I baked a cookie. Do not cry.','First visit. Officially. I made a file.']:[`Visit ${n}! I missed you.`,`Visit ${n}. You missed me. Admit it.`,`Visit ${n}. You keep coming back. Why?`],how}}},
+  let{n}=jar.read();
+  if(!bakedNow||!n){n++;jar.write(n);bakedNow=true}
+  return{say:n===1?['Nice to meet you! I baked you a cookie.','New here? I baked a cookie. Do not cry.','First visit. Officially. I made a file.']:[`Visit ${n}! I missed you.`,`Visit ${n}. You missed me. Admit it.`,`Visit ${n}. You keep coming back. Why?`]}}},
 {id:'Eat cookie',c:'#e39a55',read(){
   const had=jar.read().n>0;jar.eat();air=null;useF=null;
   if(had){bites=bites%3+1;setBite();const b=$('bits');b.classList.remove('go');void b.offsetWidth;b.classList.add('go')}
-  return had?{ate:true,say:['All clean! I erased every trace of you on this site.','Crunch. Every trace of you here is gone. You are welcome.','Every trace of you on this site: erased. We never met.'],how:'Your cookie and visit count are deleted, and the temperature is forgotten. This site has nothing saved about you now.'}
-  :{say:['Nothing to clean. This site has no trace of you.','No traces of you here. Press Memory if you want a cookie.','No trace of you on this site. Keep it that way.'],how:'This site has nothing saved about you. The Memory key bakes a cookie, and this key deletes it.'}}}
+  return had?{ate:true,say:['All clean! I erased every trace of you on this site.','Crunch. Every trace of you here is gone. You are welcome.','Every trace of you on this site: erased. We never met.']}
+  :{say:['Nothing to clean. This site has no trace of you.','No traces of you here. Press Memory if you want a cookie.','No trace of you on this site. Keep it that way.']}}}
 ];
 
 const setBite=()=>{$('bite').style.display=bites?'':'none';document.querySelectorAll('.bite').forEach(g=>g.setAttribute('transform',`translate(740 50) scale(${1+bites*.15})`))};
@@ -335,17 +354,27 @@ const ringtone=()=>{
   ringing={out,timer:setTimeout(hush,RLEN*2000)};
   $('ring').firstChild.textContent='Stop';$('ring').setAttribute('aria-label','Stop ringtone');
 };
-const setSound=v=>{sound=v;if(!v)hush();$('sound').firstChild.textContent=v?'On':'Off';$('sound').setAttribute('aria-pressed',v)};
+const setSound=v=>{sound=v;if(!v)hush();$('sound').firstChild.textContent=v?'On':'Off';$('sound').setAttribute('aria-pressed',v);$('horn').classList.toggle('off',!v)};
+/* Pixel speaker: # is the horn, o the sound waves. */
+$('horn').innerHTML=`......##......
+.....#.#...o..
+.#####.#.o..o.
+.#.....#..o.o.
+.#.....#..o.o.
+.#.....#..o.o.
+.#.....#..o.o.
+.#####.#.o..o.
+.....#.#...o..
+......##......`.split('\n').map((l,y)=>[...l].map((c,x)=>c==='.'?'':`<rect ${c==='o'?'class="w"':''} x="${x*2}" y="${y*2}" width="2" height="2"/>`).join('')).join('');
 let job=0;
 const press=async i=>{
   hush();dial(i);seen.add(i);const me=++job;
   document.querySelectorAll('#keys .key').forEach((b,j)=>b.classList.toggle('on',j===i));
-  $('ct').textContent=seen.size+'/9';$('hh').textContent=K[i].id;
+  $('ct').textContent=seen.size+'/9';why=i;
   const answer=K[i].read();
-  if(K[i].wait&&!fresh()){cur=K[i].wait;type(cur.say[tone]);$('how').textContent=cur.how}
+  if(K[i].wait&&!fresh()){cur=K[i].wait;type(cur.say[tone])}
   const r=await answer;if(me!==job)return;
   cur=r;beeps(r.ate?FX.eaten:FX.message);type(r.say[tone]);
-  $('how').textContent=r.how+(seen.size===9?' All nine keys found.':'');
 };
 $('keys').addEventListener('click',e=>{const b=e.target.closest('.key');if(b)press(+b.id.slice(1))});
 const TONES=['Sweet','Sarcastic','Paranoid'],HELLO=['Hello, friend. Press anything!','Hello, stranger. Press something.','Who sent you? Press a key. Quietly.'];
@@ -361,12 +390,11 @@ $('dn').addEventListener('click',()=>move(1));
 $('ok').addEventListener('click',confirmTone);
 
 /* Back restores the opening screen and the uneaten corner. The mood stays as chosen. */
-const HOME=$('how').textContent;
 $('back').addEventListener('click',()=>{
   job++;cur=null;hush();beeps(FX.back);seen.clear();
   bites=0;setBite();$('bits').classList.remove('go');
   document.querySelectorAll('#keys .key').forEach(b=>b.classList.remove('on'));
-  $('ct').textContent='0/9';$('hh').textContent='Nine keys';$('how').textContent=HOME;type(HELLO[tone]);
+  $('ct').textContent='0/9';type(HELLO[tone]);
 });
 $('sound').addEventListener('click',()=>{setSound(!sound);beeps(FX.confirm)});
 $('ring').addEventListener('click',ringtone);
@@ -479,14 +507,42 @@ const build=i=>{
 };
 $('pic').addEventListener('scroll',()=>{$('pic').scrollTop=0});
 $('pic').addEventListener('click',e=>{const b=e.target.closest('.key');if(b)build(+b.id.slice(1))});
-let helping=false;
+/* ---------- How it works screen ---------- */
+const WHY=[
+'Your browser tells every site which languages you prefer, so pages can greet you in the right one.',
+'Any page can read the clock on your device. Calendars and countdowns work the same way.',
+'Your device tells pages whether you prefer light or dark, so they can match.',
+'Pages can see if you use touch or a mouse, and roughly how many processor cores you have. Some browsers round the number.',
+'Pages know the size of their window and of your screen. That is how layouts fit phones and big monitors.',
+'Chrome, Edge and similar browsers can share your battery level. Safari and Firefox keep it private.',
+'If you allow your location, a rounded version goes to Open-Meteo, a weather service. Crumbs does not save it. Press the key again to swap units.',
+'It saves one number in a cookie: how many times you visited. It expires after 30 days, and other sites cannot read it.',
+'It deletes the cookie and forgets the temperature. After that, this site has nothing saved about you.'];
+let job3=0;
+$('keysList').innerHTML=K.map((k,i)=>`<li role="option" id="w${i}"><span>${k.id}</span></li>`).join('');
+const explain=i=>{
+  why=i;clearInterval(job3);
+  K.forEach((_,j)=>$('w'+j).setAttribute('aria-selected',j===i));$('keysList').setAttribute('aria-activedescendant','w'+i);
+  const s=WHY[i],p=$('because'),put=n=>{p.firstChild.textContent=s.slice(0,n);p.lastChild.textContent=s.slice(n)};
+  $('heard').textContent=s;
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return put(s.length);
+  let n=0;put(0);p.classList.add('typing');
+  job3=setInterval(()=>{put(++n);if(n>=s.length){clearInterval(job3);p.classList.remove('typing')}},18);
+};
+$('keysList').addEventListener('click',e=>{const o=e.target.closest('li');if(o){beeps(FX.move);explain(+o.id.slice(1))}});
+
+/* ---------- Screens ---------- */
+let screenNow='phone',helping=false;
 const route=()=>{
-  helping=location.hash==='#instructions';
-  $('help-screen').hidden=!helping;$('phone-screen').hidden=helping;
-  $(helping?'goI':'goP').setAttribute('aria-current','page');$(helping?'goP':'goI').removeAttribute('aria-current');
-  scrollTo(0,0);
-  helpOff();
-  if(helping){hush();drawPipe()}
+  screenNow={'#instructions':'help','#how-it-works':'how'}[location.hash]||'phone';helping=screenNow==='help';
+  for(const[s,a]of[['phone','goP'],['help','goI'],['how','goH']]){
+    $(s+'-screen').hidden=s!==screenNow;
+    if(s===screenNow)$(a).setAttribute('aria-current','page');else $(a).removeAttribute('aria-current');
+  }
+  scrollTo(0,0);helpOff();clearInterval(job3);
+  if(screenNow!=='phone')hush();
+  if(helping)drawPipe();
+  if(screenNow==='how')explain(why);
 };
 addEventListener('hashchange',route);
 document.fonts?.ready.then(()=>helping&&shown>=0&&drawPipe());
@@ -496,9 +552,15 @@ route();
 addEventListener('keydown',e=>{
   if(!e.ctrlKey&&!e.metaKey&&!e.altKey){
     if(e.key==='i'||e.key==='I'){location.hash='instructions';return}
-    if(helping&&(e.key==='Escape'||e.key==='p'||e.key==='P')){location.hash='phone';return}
+    if(e.key==='h'||e.key==='H'){location.hash='how-it-works';return}
+    if(screenNow!=='phone'&&(e.key==='Escape'||e.key==='p'||e.key==='P')){location.hash='phone';return}
   }
   if(helping){if(/^[1-9]$/.test(e.key)&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey)build(e.key-1);return}
+  if(screenNow==='how'){
+    const d={ArrowUp:-1,ArrowDown:1}[e.key],n=/^[1-9]$/.test(e.key)&&!e.ctrlKey&&!e.metaKey&&!e.altKey?e.key-1:d?(why+d+9)%9:-1;
+    if(n>=0){e.preventDefault();beeps(FX.move);explain(n)}
+    return;
+  }
   const inList=document.activeElement===$('list'),free=document.activeElement===document.body&&innerWidth>679;
   if(inList||free){
     if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();move(e.key==='ArrowUp'?-1:1);return}
