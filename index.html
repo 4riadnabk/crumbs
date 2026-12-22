@@ -147,8 +147,10 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;paddin
 #pipes.go path{animation:flow var(--t) linear both}
 @keyframes flow{from{stroke-dashoffset:1}}
 #note{position:relative;height:108px;margin-top:4px;font-size:20px;line-height:1.05;scroll-margin-bottom:12px}
-#note b{display:block;font-weight:400;font-size:24px;line-height:28px;text-transform:uppercase;margin-bottom:13px;white-space:nowrap}
-#note span{display:block}
+#note div{position:absolute;top:0;width:max-content;white-space:nowrap}
+#note.R div{text-align:right}
+#note b{display:block;font-weight:400;font-size:24px;line-height:28px;text-transform:uppercase;margin-bottom:13px}
+#note span{display:block;text-align:justify;text-align-last:justify}
 #note i{visibility:hidden}
 #note i,#note em{font-style:normal}
 #note.typing .now::after{content:"_";position:absolute}
@@ -370,23 +372,26 @@ $('back').addEventListener('click',()=>{
 $('sound').addEventListener('click',()=>{setSound(!sound);beeps(FX.confirm)});
 $('ring').addEventListener('click',ringtone);
 /* ---------- Instructions screen ---------- */
-/* Name, text, and the side its pipe leaves by: L left, R right, M middle. */
+/* Name, two lines of text, and the side its pipe leaves by: L left, R right,
+   M middle. The two lines are written to the same length, so the justified
+   text makes a square block. */
 const HELP=[
-['Language','Names the languages your browser speaks.','L'],
-['Clock','Reads the time on your device.','M'],
-['Mood','Checks if you use light or dark mode.','R'],
-['Machine','Guesses your device and counts its cores.','L'],
-['Screen','Measures how much of your screen it gets.','M'],
-['Battery','Shows your charge, if your browser shares it.','R'],
-['Temperature','Asks for your location, then checks the weather.','L'],
-['Memory','Counts your visits with one cookie.','M'],
-['Eat cookie','Erases every trace of you on this site.','R'],
-['Back','Returns to the first screen.','R']];
+['Language','Names the languages','your browser speaks.','L'],
+['Clock','Reads the time shown','on your own device.','M'],
+['Mood','Checks if you prefer','light or dark mode.','R'],
+['Machine','Works out your device','and counts its cores.','L'],
+['Screen','Measures how much of','your screen it gets.','M'],
+['Battery','Shows your charge, if','the browser allows it.','R'],
+['Temperature','Asks for your location,','then checks the weather.','L'],
+['Memory','Counts all your visits','with one real cookie.','M'],
+['Eat cookie','Erases every trace of','you left on this site.','R'],
+['Back','Returns the phone to','its opening screen.','R']];
+const size=i=>HELP[i][0].length+HELP[i][1].length+HELP[i][2].length;
 /* Where each pipe starts, in phone.webp pixels. */
 const TAP=[[164,828],[340,872],[671,828],[165,1005],[340,1050],[670,1005],[174,1182],[360,1246],[663,1182],[628,660]];
 const TOP=608,END=1392;
 $('pic').insertAdjacentHTML('beforeend',HELP.map(([n],i)=>`<button type="button" class="key ${i===9?'back':''}" id="h${i}" aria-label="${n}: what it does" aria-expanded="false" style="--r:${i<9?[7,0,-7][i%3]:0}deg"></button>`).join(''));
-$('stage').insertAdjacentHTML('beforeend','<div id="note" aria-hidden="true"><b><em></em><i></i></b><span><em></em><i></i></span></div><svg id="pipes" aria-hidden="true"></svg>');
+$('stage').insertAdjacentHTML('beforeend','<div id="note" aria-hidden="true"><div><b><em></em><i></i></b><span><em></em><i></i></span><span><em></em><i></i></span></div></div><svg id="pipes" aria-hidden="true"></svg>');
 let shown=-1,job2=0;
 /* One continuous line with soft bends. */
 const bend=(p,R=12)=>{
@@ -408,11 +413,14 @@ const drawPipe=()=>{
     b.left=X(x)+'px';b.top=Y(y)+'px';b.width=w*s+'px';b.height=h*s+'px';
   });
   if(shown<0){$('pipes').innerHTML='';return 0}
-  const side=HELP[shown][2],a=X(TAP[shown][0]),b=Y(TAP[shown][1]),line=H+4+28+6;
-  const lane=side==='L'?X(95)-14:side==='R'?X(745)+14:a,wide=Math.min(228,W*.62);
-  const left=side==='R'?lane-14-wide:lane+15,right=Math.min(W-4,left+wide);
-  $('note').style.paddingLeft=left+'px';$('note').style.paddingRight=W-right+'px';
-  const p=side==='M'?[[a,b],[a,line],[right,line]]:[[a,b],[lane,b],[lane,line],[side==='R'?left:right,line]];
+  const side=HELP[shown][3],a=X(TAP[shown][0]),b=Y(TAP[shown][1]),line=H+4+28+6,note=$('note'),box=note.firstElementChild;
+  const lane=side==='L'?X(95)-14:side==='R'?X(745)+14:a;
+  note.className=side+(note.classList.contains('typing')?' typing':'');note.style.fontSize=W<330?'18px':'';
+  box.style.left=side==='R'?'':lane+15+'px';box.style.right=side==='R'?W-lane+15+'px':'';
+  /* The pipe runs under the name and stops where the word does. */
+  const word=[...box.firstElementChild.children].reduce((n,e)=>n+e.getBoundingClientRect().width,0);
+  const stop=side==='R'?lane-15-word:lane+15+word;
+  const p=side==='M'?[[a,b],[a,line],[stop,line]]:[[a,b],[lane,b],[lane,line],[stop,line]];
   const d=bend(p),path=(c,w,m='')=>`<path pathLength="1" d="${d}" stroke="${c}" stroke-width="${w}" ${m}/>`;
   $('pipes').innerHTML=path('#0b0b04',8)+path('#8d9018',6)+path('#c6ca27',4.4,'transform="translate(-.5 -.5)"')+path('#e9ec8c',1,'transform="translate(-1.2 -1.2)"');
   return p.slice(1).reduce((n,q,i)=>n+Math.abs(q[0]-p[i][0])+Math.abs(q[1]-p[i][1]),0);
@@ -420,12 +428,12 @@ const drawPipe=()=>{
 /* The unwritten part keeps its place but stays invisible, so nothing moves
    while the text appears. */
 const write=n=>{
-  let rest=n;
-  [...$('note').children].forEach((el,k)=>{
-    const full=shown<0?'':HELP[shown][k],m=Math.min(rest,full.length);rest-=m;
-    el.firstChild.classList.toggle('now',shown>=0&&k===(n>HELP[shown][0].length?1:0));
+  let rest=n,mark=0;
+  [...$('note').firstElementChild.children].forEach((el,k)=>{
+    const full=shown<0?'':HELP[shown][k],m=Math.min(rest,full.length);rest-=m;if(m)mark=k;
     el.firstChild.textContent=full.slice(0,m);el.lastChild.textContent=full.slice(m);
   });
+  [...$('note').firstElementChild.children].forEach((el,k)=>el.firstChild.classList.toggle('now',k===mark));
 };
 const helpOff=()=>{
   clearTimeout(job2);clearInterval(job2);
@@ -438,8 +446,8 @@ const build=i=>{
   if(i<9)dial(i);else beeps(FX.back);
   shown=i;write(0);
   $('h'+i).classList.add('on');$('h'+i).setAttribute('aria-expanded',true);
-  $('told').textContent=HELP[i][0]+'. '+HELP[i][1];
-  const len=drawPipe(),total=HELP[i][0].length+HELP[i][1].length,still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  $('told').textContent=HELP[i][0]+'. '+HELP[i][1]+' '+HELP[i][2];
+  const len=drawPipe(),total=size(i),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
   $('note').scrollIntoView({block:'nearest',behavior:still?'auto':'smooth'});
   if(still)return write(total);
   const sec=Math.min(1,Math.max(.4,len/620));
@@ -461,6 +469,7 @@ const route=()=>{
   if(helping){hush();drawPipe()}
 };
 addEventListener('hashchange',route);
+document.fonts?.ready.then(()=>helping&&shown>=0&&drawPipe());
 let lastW=0;const fit=new ResizeObserver(()=>{const W=$('stage').clientWidth;if(W&&W!==lastW){const first=!lastW;lastW=W;if(!first){$('pipes').classList.remove('go');drawPipe()}}});fit.observe($('stage'));
 route();
 
