@@ -30,6 +30,8 @@ Pick its mood first. **Sweet** is kind about it. **Sarcastic** is not. **Paranoi
 | **Memory** | How many visits you have made. This one bakes a real cookie |
 | **Eat cookie** | Nothing. It erases every trace of you on this site |
 
+Lost? Open **Instructions** at the top of the page and follow the pipes.
+
 ### Is it spying on me?
 
 No. Each key reads one small detail, and only when you press it. There is no account and no tracking, and the only thing it saves is a visit count, in a cookie. Press **Eat cookie** to delete it, or it expires by itself after 30 days.
