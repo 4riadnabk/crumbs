@@ -57,6 +57,10 @@ No. Each key reads one small detail, and only when you press it. There is no acc
 
 The keys play real phone keypad tones. Press **Play** next to Ringtone and Beethoven dances to Mozart. He is not happy about it.
 
+### Who made it
+
+A team job: designed and directed by [Ari Bondarchuk](https://www.linkedin.com/in/ariadna-bondarchuk), built with [Claude](https://claude.ai).
+
 ---
 
 <sub>Ringtone: opening of W. A. Mozart's <i>Rondo alla Turca</i>, K. 331 (public domain). Notes checked against the <a href="https://www.mutopiaproject.org/">Mutopia Project</a> edition (CC0-1.0). Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0). Lettering: VT323 and Jersey 15, from Google Fonts.</sub>
