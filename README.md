@@ -30,7 +30,7 @@ Pick its mood first. **Sweet** is kind about it. **Sarcastic** is not. **Paranoi
 | **Memory** | How many visits you have made. This one bakes a real cookie |
 | **Eat cookie** | Nothing. It erases every trace of you on this site |
 
-Lost? Open **Instructions** at the top of the page and follow the pipes.
+Lost? Open **Instructions** at the top of the page, press a key, and follow its pipe.
 
 ### Is it spying on me?
 

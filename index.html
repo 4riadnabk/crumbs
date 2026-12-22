@@ -138,19 +138,23 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;paddin
 .map h2{font-size:22px;line-height:44px;text-align:center;text-transform:uppercase}
 .map>p{text-align:center;font-size:19px;line-height:1.1;margin-bottom:10px}
 #stage{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:44px;padding:0 41px 0 32px}
-#pic{grid-column:1/-1;grid-row:1;position:relative;overflow:hidden;margin:0 -41px 0 -32px;-webkit-mask-image:linear-gradient(#0000,#000 16%);mask-image:linear-gradient(#0000,#000 16%)}
+#pic{grid-column:1/-1;grid-row:1;position:relative;overflow:hidden;overflow:clip;margin:0 -41px 0 -32px;-webkit-mask-image:linear-gradient(#0000,#000 9%);mask-image:linear-gradient(#0000,#000 9%)}
 #pic img{position:absolute;max-width:none}
 #pipes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
-#pipes g{transition:opacity .2s}
+#pipes g:not(.built){display:none}
 #pipes path{fill:none;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:1}
-#pipes.play path{animation:flow .9s ease-in-out both;animation-delay:var(--d)}
-#pipes.play circle{animation:pop .2s both;animation-delay:var(--d)}
+#pipes .go path{animation:flow var(--t) linear both}
+#pipes .go circle{animation:pop .12s both;animation-delay:calc(var(--t)*var(--f))}
+#pic .back::before{display:none}
+#pic .back:focus-visible{outline:3px solid var(--k);outline-offset:-3px}
 @keyframes flow{from{stroke-dashoffset:1}}
 @keyframes pop{from{opacity:0}}
-.cell{grid-column:var(--c);grid-row:calc(var(--n) + 1);display:block;text-align:left;font-size:18px;line-height:1.05;padding:0 0 14px;min-height:78px;transition:opacity .2s;align-self:start}
+.cell{grid-column:var(--c);grid-row:calc(var(--n) + 1);display:block;text-align:left;font-size:18px;line-height:1.05;padding:0 0 8px;min-height:82px;align-self:start;scroll-margin-bottom:20px}
+.cell:not(.built),.cell i{visibility:hidden}
+.cell i,.cell em{font-style:normal}
+.cell.typing .now::after{content:"_";position:absolute}
 .cell b{display:block;font-weight:400;font-size:21px;line-height:24px;text-transform:uppercase;margin-bottom:11px;white-space:nowrap}
 .cell span{display:block;text-wrap:pretty}
-#stage.pick .cell:not(.on),#stage.pick g:not(.on){opacity:.28}
 @media(max-width:999px){#stage{max-width:600px;margin:auto}}
 @media(max-width:359px){.cell b{font-size:19px}}
 @media(min-width:1000px){
@@ -163,7 +167,8 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;paddin
 </style>
 <main class="map" id="help-screen" hidden>
 <h2>- What each key does -</h2>
-<p>Tap a key or a name to follow its pipe.</p>
+<p>Press a key to build its pipe.</p>
+<p id="told" class="sr" aria-live="polite"></p>
 <div id="stage"><div id="pic"><img src="phone.webp" alt="The Crumbs keypad"></div></div>
 </main>
 
@@ -318,7 +323,8 @@ const FX={
   eaten:[[1568,.24,.09],[1175,.35,.09],[784,.46,.18]],
   move:[[1318,0,.035]],
   confirm:[[1318,0,.06],[1976,.08,.11]],
-  back:[[988,0,.07]]
+  back:[[988,0,.07]],
+  typed:[[1976,0,.07],[1976,.12,.07]]
 };
 const hush=()=>{if(!ringing)return;clearTimeout(ringing.timer);ringing.out.disconnect();ringing=null;$('ring').firstChild.textContent='Play';$('ring').setAttribute('aria-label','Play ringtone')};
 /* Ringtone: opening of W. A. Mozart, "Rondo alla Turca", K. 331 (1783).
@@ -344,7 +350,7 @@ const setSound=v=>{sound=v;if(!v)hush();$('sound').firstChild.textContent=v?'On'
 let job=0;
 const press=async i=>{
   hush();dial(i);seen.add(i);const me=++job;
-  document.querySelectorAll('.key').forEach((b,j)=>b.classList.toggle('on',j===i));
+  document.querySelectorAll('#keys .key').forEach((b,j)=>b.classList.toggle('on',j===i));
   $('ct').textContent=seen.size+'/9';$('hh').textContent=K[i].id;
   const answer=K[i].read();
   if(K[i].wait&&!fresh()){cur=K[i].wait;type(cur.say[tone]);$('how').textContent=cur.how}
@@ -370,35 +376,45 @@ const HOME=$('how').textContent;
 $('back').addEventListener('click',()=>{
   job++;cur=null;hush();beeps(FX.back);seen.clear();
   bites=0;setBite();$('bits').classList.remove('go');
-  document.querySelectorAll('.key').forEach(b=>b.classList.remove('on'));
+  document.querySelectorAll('#keys .key').forEach(b=>b.classList.remove('on'));
   $('ct').textContent='0/9';$('hh').textContent='Nine keys';$('how').textContent=HOME;type(HELLO[tone]);
 });
 $('sound').addEventListener('click',()=>{setSound(!sound);beeps(FX.confirm)});
 $('ring').addEventListener('click',ringtone);
 /* ---------- Instructions screen ---------- */
 /* c: text column. n: row on a phone, r: row on a wide screen. Rows and lanes
-   are ordered so that no two pipes ever cross. */
+   are ordered so that no two pipes ever cross. Last: shorter text for phones. */
 const HELP=[
-['Language','Names the languages your browser speaks.',1,5,1],
-['Clock','Reads the time on your device.',1,1,4],
-['Mood','Checks if you use light or dark mode.',2,4,2],
-['Machine','Guesses your device and counts its cores.',1,4,2],
-['Screen','Measures how much of your screen it gets.',2,1,5],
-['Battery','Shows your charge, if your browser shares it.',2,3,3],
-['Temperature','Asks for your location, then checks the weather.',1,3,3],
-['Memory','Counts your visits with one cookie.',1,2,5],
-['Eat cookie','Erases every trace of you on this site.',2,2,4],
-['Back','Returns to the first screen.',2,5,1]];
+['Language','Names the languages your browser speaks.',1,5,1,'Your browser’s languages.'],
+['Clock','Reads the time on your device.',1,1,4,'The time on your device.'],
+['Mood','Checks if you use light or dark mode.',2,4,2,'Light or dark mode.'],
+['Machine','Guesses your device and counts its cores.',1,4,2,'Your device and its cores.'],
+['Screen','Measures how much of your screen it gets.',2,1,5,'How much screen it gets.'],
+['Battery','Shows your charge, if your browser shares it.',2,3,3,'Your charge, if shared.'],
+['Temperature','Asks for your location, then checks the weather.',1,3,3,'Local weather, if you allow it.'],
+['Memory','Counts your visits with one cookie.',1,2,5,'Your visits, in one cookie.'],
+['Eat cookie','Erases every trace of you on this site.',2,2,4,'Erases every trace of you.'],
+['Back','Returns to the first screen.',2,5,1,'Returns to the start.']];
 /* Where each pipe leaves the picture, in phone.webp pixels. */
 const TAP=[[160,828],[331,874],[675,828],[161,1005],[507,1052],[674,1005],[170,1182],[354,1252],[667,1182],[632,660]];
-const TOP=575,END=1392,NS='http://www.w3.org/2000/svg';
-$('stage').insertAdjacentHTML('beforeend',HELP.map(([t,d,c,n,r],i)=>`<button type="button" class="cell ${c===1?'l':''}" id="c${i}" style="--c:${c};--n:${n};--r:${r}"><b>${t}</b><span>${d}</span></button>`).join('')+'<svg id="pipes" aria-hidden="true"></svg>');
+let TOP=575,wide=null;
+const says=(i,k)=>k&&!wide?HELP[i][5]:HELP[i][k];
+const END=1392,NS='http://www.w3.org/2000/svg';
+$('stage').insertAdjacentHTML('beforeend',HELP.map(([t,d,c,n,r],i)=>`<div class="cell ${c===1?'l':''}" id="c${i}" style="--c:${c};--n:${n};--r:${r}"><b><em></em><i>${t}</i></b><span><em></em><i>${d}</i></span></div>`).join('')+'<svg id="pipes" aria-hidden="true"></svg>');
+$('pic').insertAdjacentHTML('beforeend',HELP.map(([t],i)=>`<button type="button" class="key ${i===9?'back':''}" id="h${i}" aria-label="${t}: what it does" aria-expanded="false" style="--r:${i<9?[7,0,-7][i%3]:0}deg"></button>`).join(''));
+const built=new Set(),jobs={};
 const drawPipes=()=>{
   const W=$('stage').clientWidth;if(!W)return;
-  const wide=innerWidth>=1000,s=wide?Math.min(.62,W*.46/816):Math.min(.5,(W-76)/650),w=wide?6:5;
+  const now=innerWidth>=1000;
+  if(now!==wide){wide=now;TOP=wide?575:608;HELP.forEach((_,i)=>{stop(i);write(i,built.has(i)?999:0)})}
+  const s=wide?Math.min(.62,W*.46/816):Math.min(W<480?.41:.5,(W-76)/650),w=wide?6:5;
   const pw=wide?816*s:W,ox=wide?0:34+(W-76-650*s)/2-95*s,pic=$('pic'),img=pic.firstElementChild;
   $('stage').style.setProperty('--w',pw+'px');pic.style.height=(END-TOP)*s+'px';
   img.style.cssText=`width:${816*s}px;left:${ox}px;top:${-TOP*s}px`;
+  HELP.forEach((_,i)=>{
+    const[x,y,kw,kh]=i<9?[AT[i][0]-84,AT[i][1]-62,168,177]:[535,625,112,70],b=$('h'+i).style;
+    b.left=ox+x*s+'px';b.top=(y-TOP)*s+'px';b.width=kw*s+'px';b.height=kh*s+'px';
+  });
   const S=$('stage').getBoundingClientRect(),B=pic.getBoundingClientRect();
   const X=u=>B.left-S.left+ox+u*s,Y=v=>B.top-S.top+(v-TOP)*s,floor=Y(1372);
   const out=HELP.map(([,,c,n,r],i)=>{
@@ -415,34 +431,60 @@ const drawPipes=()=>{
     return[[a,b],[lane,b],[lane,y],[left?e:l,y]];
   });
   $('pipes').innerHTML=out.map((p,i)=>{
-    const d='M'+p.map(z=>z.map(v=>v.toFixed(1)).join(' ')).join('L'),dl=`--d:${(i*.07).toFixed(2)}s`;
-    const line=(c,k,m='')=>`<path pathLength="1" d="${d}" stroke="${c}" stroke-width="${k}" style="${dl}" ${m}/>`;
-    const balls=p.slice(0,-1).map(([x,y],j)=>{const R=j?w*.78:w;return`<circle cx="${x}" cy="${y}" r="${R+1.5}" fill="#0b0b04" style="${dl}"/><circle cx="${x}" cy="${y}" r="${R}" fill="#c6ca27" style="${dl}"/><circle cx="${x-R*.3}" cy="${y-R*.3}" r="${R*.32}" fill="#eef1a0" style="${dl}"/>`}).join('');
-    return`<g id="p${i}">${line('#0b0b04',w+3)}${line('#8d9018',w)}${line('#c6ca27',w-1.6,'transform="translate(-.5 -.5)"')}${line('#e9ec8c',1,'transform="translate(-1.2 -1.2)"')}${balls}</g>`;
+    const d='M'+p.map(z=>z.map(v=>v.toFixed(1)).join(' ')).join('L');
+    const run=[0];p.slice(1).forEach(([x,y],j)=>run.push(run[j]+Math.abs(x-p[j][0])+Math.abs(y-p[j][1])));
+    const len=run[run.length-1];
+    const line=(c,k,m='')=>`<path pathLength="1" d="${d}" stroke="${c}" stroke-width="${k}" ${m}/>`;
+    const balls=p.slice(0,-1).map(([x,y],j)=>{const R=j?w*.78:w,dl=`--f:${(run[j]/len).toFixed(3)}`;return`<circle cx="${x}" cy="${y}" r="${R+1.5}" fill="#0b0b04" style="${dl}"/><circle cx="${x}" cy="${y}" r="${R}" fill="#c6ca27" style="${dl}"/><circle cx="${x-R*.3}" cy="${y-R*.3}" r="${R*.32}" fill="#eef1a0" style="${dl}"/>`}).join('');
+    return`<g id="p${i}" class="${built.has(i)?'built':''}" data-len="${len.toFixed(0)}">${line('#0b0b04',w+3)}${line('#8d9018',w)}${line('#c6ca27',w-1.6,'transform="translate(-.5 -.5)"')}${line('#e9ec8c',1,'transform="translate(-1.2 -1.2)"')}${balls}</g>`;
   }).join('');
 };
-const follow=i=>{
-  const same=i>=0&&$('c'+i).classList.contains('on');
-  document.querySelectorAll('#stage .on').forEach(n=>n.classList.remove('on'));
-  $('stage').classList.toggle('pick',i>=0&&!same);
-  if(i>=0&&!same){$('c'+i).classList.add('on');$('p'+i).classList.add('on');beeps(FX.move)}
+/* Type into a cell. The unwritten part keeps its place but stays invisible,
+   so nothing moves while the text appears. */
+const write=(i,n)=>{
+  let left=n;
+  [...$('c'+i).children].forEach((el,k)=>{
+    const full=says(i,k),m=Math.min(left,full.length),em=el.firstChild;
+    em.classList.toggle('now',k===(n>HELP[i][0].length?1:0));left-=m;
+    em.textContent=full.slice(0,m);el.lastChild.textContent=full.slice(m);
+  });
 };
-$('stage').addEventListener('click',e=>{
-  const c=e.target.closest('.cell');if(c)return follow(+c.id.slice(1));
-  const b=$('pic').firstElementChild.getBoundingClientRect(),k=816/b.width,x=(e.clientX-b.left)*k,y=(e.clientY-b.top)*k;
-  const i=AT.findIndex(([u,v])=>((x-u)/88)**2+((y-v)/72)**2<1);
-  follow(i>=0?i:x>540&&x<645&&y>630&&y<695?9:-1);
-});
+const stop=i=>{clearTimeout(jobs[i]);clearInterval(jobs[i]);delete jobs[i];$('c'+i).classList.remove('typing')};
+const unbuild=i=>{
+  stop(i);built.delete(i);write(i,0);
+  $('p'+i)?.classList.remove('built','go');$('c'+i).classList.remove('built');
+  $('h'+i).classList.remove('on');$('h'+i).setAttribute('aria-expanded',false);
+};
+const build=i=>{
+  if(built.has(i)){beeps(FX.back);return unbuild(i)}
+  if(i<9)dial(i);else beeps(FX.back);
+  built.add(i);write(i,0);
+  const cell=$('c'+i),pipe=$('p'+i),still=matchMedia('(prefers-reduced-motion:reduce)').matches,total=HELP[i][0].length+says(i,1).length;
+  $('h'+i).classList.add('on');$('h'+i).setAttribute('aria-expanded',true);
+  $('told').textContent=HELP[i][0]+'. '+HELP[i][1];
+  cell.classList.add('built');pipe.classList.add('built');
+  cell.scrollIntoView({block:'nearest',behavior:still?'auto':'smooth'});
+  if(still)return write(i,total);
+  const t=Math.min(1.3,Math.max(.45,pipe.dataset.len/620));
+  pipe.style.setProperty('--t',t+'s');pipe.classList.add('go');
+  jobs[i]=setTimeout(()=>{
+    $('p'+i).classList.remove('go');cell.classList.add('typing');beeps(FX.typed);
+    let n=0;jobs[i]=setInterval(()=>{write(i,++n);if(n>=total)stop(i)},22);
+  },t*1000+130);
+};
+$('pic').addEventListener('scroll',()=>{$('pic').scrollTop=0});
+$('pic').addEventListener('click',e=>{const b=e.target.closest('.key');if(b)build(+b.id.slice(1))});
 let helping=false;
 const route=()=>{
   helping=location.hash==='#instructions';
   $('help-screen').hidden=!helping;$('phone-screen').hidden=helping;
   $(helping?'goI':'goP').setAttribute('aria-current','page');$(helping?'goP':'goI').removeAttribute('aria-current');
   scrollTo(0,0);
-  if(helping){hush();$('pipes').classList.add('play');drawPipes();setTimeout(()=>$('pipes').classList.remove('play'),2000)}
+  HELP.forEach((_,i)=>unbuild(i));
+  if(helping){hush();drawPipes()}
 };
 addEventListener('hashchange',route);
-let lastW=0;const fit=new ResizeObserver(()=>{const W=$('stage').clientWidth;if(W&&W!==lastW){const first=!lastW;lastW=W;if(!first){$('pipes').classList.remove('play');drawPipes();follow(-1)}}});fit.observe($('stage'));
+let lastW=0;const fit=new ResizeObserver(()=>{const W=$('stage').clientWidth;if(W&&W!==lastW){const first=!lastW;lastW=W;if(!first)drawPipes()}});fit.observe($('stage'));
 document.fonts?.ready.then(()=>helping&&drawPipes());
 route();
 
@@ -451,7 +493,7 @@ addEventListener('keydown',e=>{
     if(e.key==='i'||e.key==='I'){location.hash='instructions';return}
     if(helping&&(e.key==='Escape'||e.key==='p'||e.key==='P')){location.hash='phone';return}
   }
-  if(helping)return;
+  if(helping){if(/^[1-9]$/.test(e.key)&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey)build(e.key-1);return}
   const inList=document.activeElement===$('list'),free=document.activeElement===document.body&&innerWidth>679;
   if(inList||free){
     if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();move(e.key==='ArrowUp'?-1:1);return}
