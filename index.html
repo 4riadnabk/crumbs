@@ -13,7 +13,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+15&family=VT323&display=swap">
 <style>
-/* stand-in as narrow as VT323, so the menu fits before the font loads */
+/* stand-in as narrow as VT323, so the list fits before the font loads */
 @font-face{font-family:"Narrow Courier";src:local("Courier New"),local("CourierNewPSMT"),local("Courier"),local("Liberation Mono"),local("Cousine");size-adjust:66%}
 :root{color-scheme:dark;--y:#c6ca27;--k:#12120a}
 *{box-sizing:border-box;min-width:0}
@@ -39,39 +39,29 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;paddin
 .lcd{color:var(--k);font-family:"Jersey 15","Courier New",monospace;line-height:1}
 .lcd>*{position:absolute}
 #ct{right:29.900%;top:22.500%;transform:translateY(-50%);font-size:4.7cqw;font-weight:400}
-.m{left:23.200%;width:56%;top:24.700%;height:19%;display:grid;place-content:center;text-align:center;font-size:6.5cqw;line-height:1.02;text-transform:lowercase;overflow-wrap:break-word}
+.m{left:23.200%;width:56%;top:24.700%;height:19%;display:grid;place-content:center;text-align:center;font-size:6.5cqw;line-height:1.02;overflow-wrap:break-word}
 #msg::after{content:"_";position:absolute;animation:bl 1s steps(2) infinite}
 @keyframes bl{50%{opacity:0}}
-#menu,#back{top:43.300%;width:16%;height:4.600%}
-#menu{left:24%}#back{left:64.500%}
-#menu:focus-visible,#back:focus-visible{outline-color:var(--k);outline-offset:-3px}
+#back{top:43.300%;width:16%;height:4.600%}
+#back{left:64.500%}
+#back:focus-visible{outline-color:var(--k);outline-offset:-3px}
 .key{position:absolute;width:20.600%;height:12.300%}
 .key:focus-visible{outline:none}
 .key::before{content:"";position:absolute;left:0;top:0;width:100%;height:70.500%;border-radius:50%;transform:rotate(var(--r));mix-blend-mode:multiply}
 .key:hover::before{background:#e4e6b8}
 .key:active::before,.key.on::before{background:radial-gradient(ellipse at 50% 45%,#f2f430,#d3d720 65%,#a4a81c)}
 .key:focus-visible::before{box-shadow:0 0 0 4px #000}
-#bits{position:absolute;left:87%;top:4%}#bits:not(.go){display:none}
-#bits i{position:absolute;width:var(--s);height:var(--s);background:linear-gradient(135deg,#fff,#777);border-radius:45% 55% 40% 60%;left:var(--x);top:var(--y1)}
-#bits.go i{animation:fly .7s ease-out}
-@keyframes fly{0%{transform:translate(calc(var(--x)*-1 - 30px),40px) scale(.2)}60%{transform:translate(6px,-14px) scale(1.5)}}
 </style>
 <main class="lay">
 <section class="pad" aria-label="Crumbs phone">
 <img src="phone.webp" width="816" height="1440" alt="" draggable="false">
-<svg viewBox="0 0 816 1440" aria-hidden="true" id="bite" style="display:none">
-<clipPath id="cb"><path d="M400 46H690L724 80 731 220 742 640H400z"/></clipPath>
-<g clip-path="url(#cb)"><g class="bite" fill="#5c5b57" stroke="#f1f0ec" stroke-width="9"><circle r="118"/><circle cx="-110" cy="-8" r="50"/><circle cy="125" r="50"/></g></g>
-<g class="bite"><circle r="118"/><circle cx="-110" cy="-8" r="50"/><circle cy="125" r="50"/></g>
-</svg>
 <h1 class="sr">Crumbs</h1>
 <div class="lcd">
 <b id="ct">0/9</b>
 <div class="m" aria-hidden="true"><div id="msg">hello, stranger. press something.</div></div>
-<button type="button" id="menu" aria-label="Menu"></button><button type="button" id="back" aria-label="Back"></button>
+<button type="button" id="back" aria-label="Back"></button>
 </div>
 <div id="keys"></div>
-<div id="bits" aria-hidden="true"></div>
 <p id="say" class="sr" aria-live="polite"></p>
 </section>
 
@@ -112,7 +102,7 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;paddin
 </section>
 <section class="panel" id="info">
 <h2>- How it knows -</h2>
-<div class="body"><h3 id="hh">Nine keys</h3><p id="how">Each key reads one ordinary browser detail, and only when you press it. The answers stay in your browser.</p></div>
+<div class="body"><h3 id="hh">Nine keys</h3><p id="how">Each key reads one small detail, and only when you press it. Temperature asks for your location first.</p></div>
 <div class="ctl">
 <span>Sound</span><button type="button" id="sound" class="box" aria-label="Sound" aria-pressed="true"><b>On</b></button>
 <span>Ringtone</span><button type="button" id="ring" class="box" aria-label="Play ringtone"><b>Play</b></button>
@@ -123,7 +113,7 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;paddin
 <script>
 {
 const $=i=>document.getElementById(i), pick=a=>a[Math.random()*a.length|0];
-let clicks=0, tone=1, sound=true, cur=null, timer=0, actx, bakedNow=false, mem=0, bites=0;
+let clicks=0, tone=1, sound=true, cur=null, timer=0, actx, bakedNow=false, mem=0;
 const seen=new Set();
 
 /* The one real cookie: how many visits pressed Memory. Falls back to
@@ -141,12 +131,28 @@ const jar={
     }
     try{localStorage.setItem(NAME,n);return'storage'}catch{}
     mem=n;return'memory';
-  },
-  eat(){
-    for(const a of['SameSite=Lax','SameSite=None; Secure; Partitioned'])try{document.cookie=`${NAME}=; max-age=0; ${a}`}catch{}
-    try{localStorage.removeItem(NAME)}catch{}
-    mem=0;
   }
+};
+/* Temperature: location (only if the visitor allows it), rounded to about
+   10 km, then Open-Meteo for the current reading. Nothing is stored. */
+let air=null,useF=null;
+const fresh=()=>air&&Date.now()-air.at<6e5;
+/* Browsers do not expose the temperature unit, so read it from the language
+   setting: an explicit preference if there is one, otherwise its region. */
+const prefersF=()=>{
+  const l=navigator.language||'',m=l.match(/-u-.*\bmu-(celsius|kelvin|fahrenhe)/i);
+  if(m)return m[1].toLowerCase()==='fahrenhe';
+  let c='';try{c=new Intl.Locale(l).region||''}catch{}
+  return 'US PR GU VI AS MP UM BS BZ KY LR PW FM MH'.split(' ').includes(c);
+};
+const locate=()=>new Promise((ok,no)=>navigator.geolocation?navigator.geolocation.getCurrentPosition(ok,no,{enableHighAccuracy:false,timeout:15000,maximumAge:6e5}):no({code:1}));
+const measure=async()=>{
+  const{coords:c}=await locate(),q=new URLSearchParams({latitude:c.latitude.toFixed(1),longitude:c.longitude.toFixed(1),current:'temperature_2m'});
+  const res=await fetch('https://api.open-meteo.com/v1/forecast?'+q,{signal:AbortSignal.timeout(9000),referrerPolicy:'no-referrer'});
+  if(!res.ok)throw{code:2};
+  const t=(await res.json()).current?.temperature_2m;
+  if(!Number.isFinite(t))throw{code:2};
+  air={c:t,at:Date.now()};
 };
 const langName=c=>{try{return new Intl.DisplayNames(['en'],{type:'language'}).of(c.split('-')[0])}catch{return c}};
 
@@ -187,21 +193,33 @@ const K=[
   if(!bakedNow||!n){n++;w=jar.write(n);bakedNow=true}else w=jar.read().where;
   const how={cookie:'This is the real cookie. It holds one number, your visit count, and expires in 30 days. Other sites cannot read it.',storage:'Cookies are blocked here, so the count is in this browser’s local storage instead. It holds one number and works like a cookie.',memory:'Your browser blocks cookies and storage here, so the pad will forget you when the page closes.'}[w];
   return{say:n===1?['Nice to meet you! I baked you a cookie.','New here? I baked a cookie. Do not cry.','First visit. Officially. I made a file.']:[`Visit ${n}! I missed you.`,`Visit ${n}. You missed me. Admit it.`,`Visit ${n}. You keep coming back. Why?`],how}}},
-{id:'Eat cookie',c:'#e39a55',read(){
-  const had=jar.read().n>0;jar.eat();
-  if(had){bites=bites%3+1;setBite();const b=$('bits');b.classList.remove('go');void b.offsetWidth;b.classList.add('go')}
-  return had?{say:['Yum! All gone. We can meet again.','Crunch. Sorry, who are you?','Evidence eaten. We never met.'],how:'The visit count is deleted. Press Memory and you will be a stranger again.'}
-  :{say:['The jar is empty. Memory can bake one!','No cookie here. Press Memory first, genius.','The cookie is gone. It was not me.'],how:'There is nothing saved right now. The Memory key bakes a cookie, and this key deletes it.'}}}
+{id:'Temperature',c:'#e39a55',
+wait:{say:['Peeking out of your window...','Checking outside, since you will not...','Contacting the satellites. Act normal...'],how:'Your browser asks before sharing your location. If you say yes, a rounded version goes to Open-Meteo, a weather service.'},
+async read(){
+  useF??=prefersF();
+  try{
+    if(fresh()){if(cur?.temp)useF=!useF}else await measure();
+    const c=air.c,t=Math.round(useF?c*1.8+32:c)+0+(useF?'°F':'°C');
+    const s=c<5?['Bundle up, dear. You matter.','Perfect weather for bad decisions.','Cold. That is how they slow us down.']
+      :c<15?['Take a jacket. And a hug.','Cold enough to complain. Go on.','Long coats everywhere. Count them.']
+      :c<24?['As lovely as you are.','Perfect. And you are here, pressing buttons.','Too perfect. Who is controlling it?']
+      :c<32?['Warm, just like you.','Lovely out there. Shame about the screen.','Warm. The satellites must be close.']
+      :['Drink some water, sunshine.','You are basically toast.','The heat is a cover. But for what?'];
+    return{temp:true,say:s.map(x=>`${t}. ${x}`),how:`You allowed your location, and Open-Meteo knew the weather there. ${useF===prefersF()?`${useF?'°F':'°C'} follows your browser’s region. `:''}Press again for ${useF?'°C':'°F'}.`};
+  }catch(e){
+    return e?.code===1?{say:['No location? No problem. Stay cozy.','No location? Fine. Stick a hand out the window.','You hid your location. Finally, a professional.'],how:'Your location was not shared, so there is no temperature. You can allow it for this page in your browser settings.'}
+    :{say:['The sky is not answering. Try again soon?','The weather is ignoring us. Typical.','No signal. They cut the weather line.'],how:'Your location or the weather service did not respond. Press the key again in a moment.'};
+  }}}
 ];
 
-const setBite=()=>{$('bite').style.display=bites?'':'none';document.querySelectorAll('.bite').forEach(g=>g.setAttribute('transform',`translate(740 50) scale(${1+bites*.15})`))};
 /* Key centres in the picture; each button also covers its printed name. */
 const AT=[[240,821],[419,843],[596,821],[241,998],[419,1021],[594,998],[250,1176],[419,1199],[587,1176]];
 $('keys').innerHTML=K.map((k,i)=>`<button class="key" type="button" id="k${i}" aria-label="${k.id}" style="left:${(AT[i][0]-84)/8.16}%;top:${(AT[i][1]-62)/14.4}%;--r:${[7,0,-7][i%3]}deg"></button>`).join('');
-$('bits').innerHTML=[[-26,-6,15],[-4,18,11],[4,-14,8],[-48,-16,9],[10,44,7]].map(([x,y,s])=>`<i style="--x:${x}px;--y1:${y}px;--s:${s}px"></i>`).join('');
+
 
 const type=t=>{
   clearInterval(timer);$('say').textContent=t;
+  t=t.toLowerCase().replace(/°[cf]/g,u=>u.toUpperCase());
   if(matchMedia('(prefers-reduced-motion:reduce)').matches){$('msg').textContent=t;return}
   let i=0;$('msg').textContent='';
   timer=setInterval(()=>{$('msg').textContent=t.slice(0,++i);if(i>=t.length)clearInterval(timer)},22);
@@ -231,7 +249,6 @@ const dial=i=>{const t=line();if(t===null)return;note([697,770,852][i/3|0],t,.13
 const beeps=list=>{const t=line();if(t===null)return;for(const[f,s,d]of list)note(f,t+s,d,.05,'square')};
 const FX={
   message:[[1976,.24,.07],[1976,.36,.07]],
-  eaten:[[1568,.24,.09],[1175,.35,.09],[784,.46,.18]],
   move:[[1318,0,.035]],
   confirm:[[1318,0,.06],[1976,.08,.11]],
   back:[[988,0,.07]]
@@ -259,11 +276,13 @@ const ringtone=()=>{
 const setSound=v=>{sound=v;if(!v)hush();$('sound').firstChild.textContent=v?'On':'Off';$('sound').setAttribute('aria-pressed',v)};
 let job=0;
 const press=async i=>{
-  clicks++;hush();dial(i);const had=i===8&&jar.read().n>0;seen.add(i);const me=++job;
+  clicks++;hush();dial(i);seen.add(i);const me=++job;
   document.querySelectorAll('.key').forEach((b,j)=>b.classList.toggle('on',j===i));
-  const r=await K[i].read();if(me!==job)return;
-  cur=r;beeps(had?FX.eaten:FX.message);$('ct').textContent=seen.size+'/9';type(r.say[tone]);
-  $('hh').textContent=K[i].id;
+  $('ct').textContent=seen.size+'/9';$('hh').textContent=K[i].id;
+  const answer=K[i].read();
+  if(K[i].wait&&!fresh()){cur=K[i].wait;type(cur.say[tone]);$('how').textContent=cur.how}
+  const r=await answer;if(me!==job)return;
+  cur=r;beeps(FX.message);type(r.say[tone]);
   $('how').textContent=r.how+(seen.size===9?' All nine keys found.':'');
 };
 $('keys').addEventListener('click',e=>{const b=e.target.closest('.key');if(b)press(+b.id.slice(1))});
@@ -278,8 +297,14 @@ $('list').addEventListener('click',e=>{const o=e.target.closest('li');if(o){at=+
 $('up').addEventListener('click',()=>move(-1));
 $('dn').addEventListener('click',()=>move(1));
 $('ok').addEventListener('click',confirmTone);
-$('menu').addEventListener('click',()=>{$('list').focus({preventScroll:true});$('soft').scrollIntoView({block:'nearest',behavior:'smooth'})});
-$('back').addEventListener('click',()=>{beeps(FX.back);job++;cur=null;document.querySelectorAll('.key').forEach(b=>b.classList.remove('on'));type(HELLO[tone])});
+
+/* Back restores the opening screen. The mood stays as chosen. */
+const HOME=$('how').textContent;
+$('back').addEventListener('click',()=>{
+  job++;cur=null;hush();beeps(FX.back);seen.clear();
+  document.querySelectorAll('.key').forEach(b=>b.classList.remove('on'));
+  $('ct').textContent='0/9';$('hh').textContent='Nine keys';$('how').textContent=HOME;type(HELLO[tone]);
+});
 $('sound').addEventListener('click',()=>{setSound(!sound);beeps(FX.confirm)});
 $('ring').addEventListener('click',ringtone);
 addEventListener('keydown',e=>{

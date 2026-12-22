@@ -28,11 +28,13 @@ Pick its mood first. **Sweet** is kind about it. **Sarcastic** is not. **Paranoi
 | **Battery** | Your battery level, if your browser shares it |
 | **Patience** | How fast you are pressing keys |
 | **Memory** | How many visits you have made. This one bakes a real cookie |
-| **Eat cookie** | Nothing. It eats the cookie and forgets you |
+| **Temperature** | How warm it is where you are, if you share your location |
 
 ### Is it spying on me?
 
-No. Each key reads one ordinary detail, and only when you press it. The answers stay in your browser: there is no account and no tracking. The only thing it saves is a visit count, and you can eat it.
+No. Each key reads one small detail, and only when you press it. There is no account and no tracking, and the only thing it saves is a visit count, in a cookie that expires after 30 days.
+
+**Temperature** is the one key that needs outside help. Your browser asks for your permission first. If you say yes, your location is rounded to about 10 km and sent to [Open-Meteo](https://open-meteo.com/), a weather service, to look up the temperature. Crumbs doesn't store it, though Open-Meteo may keep it in its server logs for up to 90 days. If you say no, the phone has something to say about that too.
 
 ### Turn the sound on
 
@@ -40,4 +42,4 @@ The keys play real phone keypad tones, and there is a ringtone too.
 
 ---
 
-<sub>Ringtone: opening of W. A. Mozart's <i>Rondo alla Turca</i>, K. 331 (public domain). Notes checked against the <a href="https://www.mutopiaproject.org/">Mutopia Project</a> edition (CC0-1.0). Lettering: VT323 and Jersey 15, from Google Fonts.</sub>
+<sub>Ringtone: opening of W. A. Mozart's <i>Rondo alla Turca</i>, K. 331 (public domain). Notes checked against the <a href="https://www.mutopiaproject.org/">Mutopia Project</a> edition (CC0-1.0). Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0). Lettering: VT323 and Jersey 15, from Google Fonts.</sub>
