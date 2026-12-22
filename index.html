@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crumbs</title>
+<meta name="description" content="A little metal phone that knows a few harmless things about you. Press a key and see what your browser gives away.">
+<meta property="og:title" content="Crumbs">
+<meta property="og:description" content="Press a key. Find out what your browser gives away.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://4riadnabk.github.io/crumbs/">
+<meta property="og:image" content="https://4riadnabk.github.io/crumbs/preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+15&family=VT323&display=swap">
+<style>
+/* stand-in as narrow as VT323, so the menu fits before the font loads */
+@font-face{font-family:"Narrow Courier";src:local("Courier New"),local("CourierNewPSMT"),local("Courier"),local("Liberation Mono"),local("Cousine");size-adjust:66%}
+:root{color-scheme:dark;--y:#c6ca27;--k:#12120a}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%}
+body{margin:0;background:#000;color:var(--y);font:400 24px/1.2 VT323,"Narrow Courier","Courier New",monospace;overflow-x:clip}
+h1,h2,h3,p{margin:0;font-weight:400}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--y);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.lay{--p:clamp(290px,min(42vw,calc((100vh - 24px)*.5667)),440px);min-height:100vh;margin:auto;padding:12px 16px;display:grid;grid-template-columns:minmax(0,1fr) var(--p) minmax(0,1fr);column-gap:clamp(10px,3vw,48px);align-items:center}
+.pad{grid-column:2;grid-row:1;position:relative;width:100%;aspect-ratio:816/1440;container-type:inline-size}
+#soft{grid-column:1;grid-row:1;justify-self:end}#info{grid-column:3;grid-row:1;justify-self:start}
+@media(max-width:679px){.lay{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 24px;justify-items:center;align-content:center}.pad{grid-column:1/-1;max-width:400px}#soft,#info{grid-row:auto;grid-column:auto;justify-self:stretch}}
+@media(max-width:479px){.lay{grid-template-columns:minmax(0,300px);justify-content:center;gap:28px;padding-bottom:36px}.pad{width:calc(100vw - 24px);justify-self:center}}
+/* Positions are pixels of phone.webp (816 x 1440) turned into percentages. */
+.pad>img,.pad>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pad>svg{pointer-events:none}
+.lcd{color:var(--k);font-family:"Jersey 15","Courier New",monospace;line-height:1}
+.lcd>*{position:absolute}
+#ct{right:29.900%;top:22.500%;transform:translateY(-50%);font-size:4.7cqw;font-weight:400}
+.m{left:23.200%;width:56%;top:24.700%;height:19%;display:grid;place-content:center;text-align:center;font-size:6.5cqw;line-height:1.02;text-transform:lowercase;overflow-wrap:break-word}
+#msg::after{content:"_";position:absolute;animation:bl 1s steps(2) infinite}
+@keyframes bl{50%{opacity:0}}
+#menu,#back{top:43.300%;width:16%;height:4.600%}
+#menu{left:24%}#back{left:64.500%}
+#menu:focus-visible,#back:focus-visible{outline-color:var(--k);outline-offset:-3px}
+.key{position:absolute;width:20.600%;height:12.300%}
+.key:focus-visible{outline:none}
+.key::before{content:"";position:absolute;left:0;top:0;width:100%;height:70.500%;border-radius:50%;transform:rotate(var(--r));mix-blend-mode:multiply}
+.key:hover::before{background:#e4e6b8}
+.key:active::before,.key.on::before{background:radial-gradient(ellipse at 50% 45%,#f2f430,#d3d720 65%,#a4a81c)}
+.key:focus-visible::before{box-shadow:0 0 0 4px #000}
+#bits{position:absolute;left:87%;top:4%}#bits:not(.go){display:none}
+#bits i{position:absolute;width:var(--s);height:var(--s);background:linear-gradient(135deg,#fff,#777);border-radius:45% 55% 40% 60%;left:var(--x);top:var(--y1)}
+#bits.go i{animation:fly .7s ease-out}
+@keyframes fly{0%{transform:translate(calc(var(--x)*-1 - 30px),40px) scale(.2)}60%{transform:translate(6px,-14px) scale(1.5)}}
+</style>
+<main class="lay">
+<section class="pad" aria-label="Crumbs phone">
+<img src="phone.webp" width="816" height="1440" alt="" draggable="false">
+<svg viewBox="0 0 816 1440" aria-hidden="true" id="bite" style="display:none">
+<clipPath id="cb"><path d="M400 46H690L724 80 731 220 742 640H400z"/></clipPath>
+<g clip-path="url(#cb)"><g class="bite" fill="#5c5b57" stroke="#f1f0ec" stroke-width="9"><circle r="118"/><circle cx="-110" cy="-8" r="50"/><circle cy="125" r="50"/></g></g>
+<g class="bite"><circle r="118"/><circle cx="-110" cy="-8" r="50"/><circle cy="125" r="50"/></g>
+</svg>
+<h1 class="sr">Crumbs</h1>
+<div class="lcd">
+<b id="ct">0/9</b>
+<div class="m" aria-hidden="true"><div id="msg">hello, stranger. press something.</div></div>
+<button type="button" id="menu" aria-label="Menu"></button><button type="button" id="back" aria-label="Back"></button>
+</div>
+<div id="keys"></div>
+<div id="bits" aria-hidden="true"></div>
+<p id="say" class="sr" aria-live="polite"></p>
+</section>
+
+<style>
+/* Both panels share one frame: title / body / two control rows */
+.panel{width:100%;max-width:270px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:44px 264px 104px;text-align:center}
+.panel h2{font-size:22px;line-height:44px;text-transform:uppercase;white-space:nowrap}
+.body{border-block:2px solid;display:grid;align-content:center;padding-block:12px}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) 88px;grid-template-rows:44px 44px;row-gap:4px;align-content:end;align-items:center;font-size:20px;text-transform:uppercase}
+.ctl>span{text-align:left}
+.ctl button{height:44px;display:grid;place-items:center;text-transform:uppercase}
+.ctl .two{display:grid;grid-template-columns:44px 44px}
+.box b{font-weight:400;width:88px;line-height:28px;border:2px solid}
+.ctl svg{width:16px;fill:currentColor}
+.box:active b{background:var(--y);color:#000;border-color:var(--y)}
+@media(hover:hover){.box:hover b{background:var(--y);color:#000;border-color:var(--y)}.two button:hover svg{opacity:.7}}
+#list{list-style:none;margin:0;padding:0;display:grid;row-gap:8px;font-size:24px;line-height:1;text-transform:uppercase}
+#list:focus-visible{outline-offset:6px}
+#list li{display:grid;grid-template-columns:26px minmax(0,1fr) 26px;align-items:center;min-height:44px;cursor:pointer;white-space:nowrap}
+#list li::before{content:"";justify-self:start;border:7px solid #0000;border-left:12px solid #0000;border-right:0}
+#list li span{line-height:34px}
+#list li.at::before{border-left-color:var(--y)}
+#list li.at span{background:var(--y);color:#000}
+#list li::after{content:"";justify-self:end;font-size:18px}
+#list li[aria-selected=true]::after{content:"on"}
+#hh{font-size:24px;line-height:1.2;text-transform:uppercase;margin-bottom:6px}
+#how{font-size:19px;line-height:1.1;text-wrap:balance}
+@media(max-width:679px){.panel{max-width:none}}
+@media(max-width:479px){#soft{grid-template-rows:44px 190px 104px}}
+</style>
+<section class="panel" id="soft">
+<h2 id="lt">- Choose mood -</h2>
+<div class="body"><ul id="list" role="listbox" tabindex="0" aria-labelledby="lt"></ul></div>
+<div class="ctl">
+<span>Select</span><div class="two"><button type="button" id="up" aria-label="Move up"><svg viewBox="0 0 20 20"><path d="M10 2l9 16H1z"/></svg></button><button type="button" id="dn" aria-label="Move down"><svg viewBox="0 0 20 20"><path d="M10 18L1 2h18z"/></svg></button></div>
+<span>Confirm</span><button type="button" id="ok" class="box"><b>OK</b></button>
+</div>
+</section>
+<section class="panel" id="info">
+<h2>- How it knows -</h2>
+<div class="body"><h3 id="hh">Nine keys</h3><p id="how">Each key reads one ordinary browser detail, and only when you press it. The answers stay in your browser.</p></div>
+<div class="ctl">
+<span>Sound</span><button type="button" id="sound" class="box" aria-label="Sound" aria-pressed="true"><b>On</b></button>
+<span>Ringtone</span><button type="button" id="ring" class="box" aria-label="Play ringtone"><b>Play</b></button>
+</div>
+</section>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i), pick=a=>a[Math.random()*a.length|0];
+let clicks=0, tone=1, sound=true, cur=null, timer=0, actx, bakedNow=false, mem=0, bites=0;
+const seen=new Set();
+
+/* The one real cookie: how many visits pressed Memory. Falls back to
+   localStorage, then to plain memory, where a browser blocks cookies. */
+const NAME='crumbs_visits';
+const jar={
+  read(){
+    try{const m=document.cookie.match(/(?:^|; )crumbs_visits=(\d+)/);if(m)return{n:+m[1],where:'cookie'}}catch{}
+    try{const v=+localStorage.getItem(NAME);if(v)return{n:v,where:'storage'}}catch{}
+    return{n:mem,where:'memory'};
+  },
+  write(n){
+    for(const a of['SameSite=Lax','SameSite=None; Secure; Partitioned']){
+      try{document.cookie=`${NAME}=${n}; max-age=2592000; ${a}`;if(this.read().where==='cookie')return'cookie'}catch{}
+    }
+    try{localStorage.setItem(NAME,n);return'storage'}catch{}
+    mem=n;return'memory';
+  },
+  eat(){
+    for(const a of['SameSite=Lax','SameSite=None; Secure; Partitioned'])try{document.cookie=`${NAME}=; max-age=0; ${a}`}catch{}
+    try{localStorage.removeItem(NAME)}catch{}
+    mem=0;
+  }
+};
+const langName=c=>{try{return new Intl.DisplayNames(['en'],{type:'language'}).of(c.split('-')[0])}catch{return c}};
+
+/* Each read() returns lines [sweet, sarcastic, paranoid] and how it knew. */
+const K=[
+{id:'Language',c:'#ff6b5e',read(){
+  const l=[...new Set((navigator.languages?.length?navigator.languages:[navigator.language||'en']).map(langName))],a=l[0],b=l[1];
+  return{say:b?[`${a} and ${b}? What a lovely brain.`,`${a}, with a side of ${b}. Show-off.`,`${a} in public. ${b} in secret. Noted.`]:[`${a}! I love how you say things.`,`${a} only. Bold commitment.`,`${a}. Or is that what you want me to think?`],
+  how:'Your browser sends its preferred languages to every site, so pages can greet you in the right one.'}}},
+{id:'Clock',c:'#ffffff',read(){
+  const d=new Date(),h=d.getHours(),t=String(h).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  const s=h<6?['The moon says rest soon.','Go to bed.','Who else is awake? Exactly.']:h<12?['Good morning, sunshine.','Coffee first. Buttons later.','Early. Too early. Who sent you?']:h<19?['Hope today is being kind.','Busy day at work, I see.','Broad daylight. Brave.']:['Time to get cozy.','Prime time, and you chose buttons.','It is dark out. They like that.'];
+  return{say:s.map(x=>`${t}. ${x}`),how:'Any page can read the clock on your device. It is how calendars and countdowns work.'}}},
+{id:'Mood',c:'#8fd3ff',read(){
+  const dark=matchMedia('(prefers-color-scheme:dark)').matches;
+  return{say:dark?['Dark mode. Soft on the eyes, like you.','Dark mode. How mysterious. How common.','Dark mode. Good. They cannot see us.']:['Light mode! A little ray of sun.','Light mode. On purpose?','Light mode. We are completely exposed.'],
+  how:'Your device tells pages whether you prefer light or dark, so they can match.'}}},
+{id:'Machine',c:'#ffcf33',read(){
+  const n=navigator.hardwareConcurrency,touch=matchMedia('(pointer:coarse)').matches,d=touch?(Math.min(screen.width,screen.height)<600?'phone':'tablet'):'computer';
+  return{say:n?[`A ${d} with ${n} cores, all cheering for you.`,`A ${d} with ${n} cores. All of them running tabs.`,`A ${d}. It says ${n} cores. What is it hiding?`]:[`A lovely ${d}. It takes after you.`,`A ${d} that refuses to share its specs. Moody.`,`Your ${d} will not talk. Smart ${d}.`],
+  how:'Pages can see if you use touch or a mouse, and roughly how many processor cores you have. Some browsers round the number.'}}},
+{id:'Screen',c:'#b79bff',read(){
+  const p=Math.max(1,Math.min(100,Math.round(innerWidth*innerHeight/(screen.width*screen.height)*100)));
+  return{say:p>70?[`I get ${p}% of your screen. I feel special.`,`${p}% of your screen. Clingy, but fine.`,`${p}% of your screen. No room for witnesses.`]:[`I get ${p}% of your screen. It is cozy in here.`,`Only ${p}% of your screen. Rude.`,`${p}% of your screen. What is in the other ${100-p}%?`],
+  how:'Pages know the size of their window and of your screen. That is how layouts fit phones and big monitors.'}}},
+{id:'Battery',c:'#ff9f45',async read(){
+  try{
+    const b=await navigator.getBattery(),p=Math.round(b.level*100);
+    const say=b.charging?[`${p}% and charging. Recharge yourself too.`,`${p}%, plugged in. Commitment issues solved.`,`${p}%. That cable goes somewhere. Follow it.`]:p<25?[`${p}%. Go find your charger, dear.`,`${p}%. Living dangerously.`,`${p}%. They are draining it. I knew it.`]:[`${p}%. Plenty of time together.`,`${p}%. Overachiever.`,`${p}%. Unplugged. Untraceable. Nice.`];
+    return{say,how:'Chrome, Edge and similar browsers can share the battery level. Desktop computers usually answer 100% and charging.'}
+  }catch{return{say:['Your browser keeps this one private. Good friend.','Your browser will not snitch. Respect.','Battery: classified. Finally, a professional.'],how:'Safari, Firefox and some locked-down pages refuse to share the battery level. This is what a no looks like.'}}}},
+{id:'Patience',c:'#5fe0c8',read(){
+  const s=Math.round(performance.now()/1000),t=s<90?`${s} seconds`:`${Math.round(s/60)} minutes`,c=`${clicks} ${clicks===1?'press':'presses'}`,fast=clicks/Math.max(s,1)>.35;
+  return{say:fast?[`${c} in ${t}. So much enthusiasm!`,`${c} in ${t}. Relax.`,`${c} in ${t}. Is someone chasing you?`]:[`${c} in ${t}. You take your time. I like it.`,`${c} in ${t}. No rush. I am only software.`,`${c} in ${t}. Slow. Careful. Trained?`],
+  how:'The pad counts your key presses and how long this page has been open. It forgets both when you leave.'}}},
+{id:'Memory',c:'#ffb3cc',read(){
+  let{n}=jar.read();let w;
+  if(!bakedNow||!n){n++;w=jar.write(n);bakedNow=true}else w=jar.read().where;
+  const how={cookie:'This is the real cookie. It holds one number, your visit count, and expires in 30 days. Other sites cannot read it.',storage:'Cookies are blocked here, so the count is in this browser’s local storage instead. It holds one number and works like a cookie.',memory:'Your browser blocks cookies and storage here, so the pad will forget you when the page closes.'}[w];
+  return{say:n===1?['Nice to meet you! I baked you a cookie.','New here? I baked a cookie. Do not cry.','First visit. Officially. I made a file.']:[`Visit ${n}! I missed you.`,`Visit ${n}. You missed me. Admit it.`,`Visit ${n}. You keep coming back. Why?`],how}}},
+{id:'Eat cookie',c:'#e39a55',read(){
+  const had=jar.read().n>0;jar.eat();
+  if(had){bites=bites%3+1;setBite();const b=$('bits');b.classList.remove('go');void b.offsetWidth;b.classList.add('go')}
+  return had?{say:['Yum! All gone. We can meet again.','Crunch. Sorry, who are you?','Evidence eaten. We never met.'],how:'The visit count is deleted. Press Memory and you will be a stranger again.'}
+  :{say:['The jar is empty. Memory can bake one!','No cookie here. Press Memory first, genius.','The cookie is gone. It was not me.'],how:'There is nothing saved right now. The Memory key bakes a cookie, and this key deletes it.'}}}
+];
+
+const setBite=()=>{$('bite').style.display=bites?'':'none';document.querySelectorAll('.bite').forEach(g=>g.setAttribute('transform',`translate(740 50) scale(${1+bites*.15})`))};
+/* Key centres in the picture; each button also covers its printed name. */
+const AT=[[240,821],[419,843],[596,821],[241,998],[419,1021],[594,998],[250,1176],[419,1199],[587,1176]];
+$('keys').innerHTML=K.map((k,i)=>`<button class="key" type="button" id="k${i}" aria-label="${k.id}" style="left:${(AT[i][0]-84)/8.16}%;top:${(AT[i][1]-62)/14.4}%;--r:${[7,0,-7][i%3]}deg"></button>`).join('');
+$('bits').innerHTML=[[-26,-6,15],[-4,18,11],[4,-14,8],[-48,-16,9],[10,44,7]].map(([x,y,s])=>`<i style="--x:${x}px;--y1:${y}px;--s:${s}px"></i>`).join('');
+
+const type=t=>{
+  clearInterval(timer);$('say').textContent=t;
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches){$('msg').textContent=t;return}
+  let i=0;$('msg').textContent='';
+  timer=setInterval(()=>{$('msg').textContent=t.slice(0,++i);if(i>=t.length)clearInterval(timer)},22);
+};
+/* Vintage handset sounds, all synthesised. Everything passes through a
+   narrow band, like a tiny earpiece. */
+let speaker,ringing=null;
+const line=()=>{
+  if(!sound)return null;
+  try{
+    if(!actx){
+      actx=new AudioContext();speaker=actx.createBiquadFilter();speaker.type='highpass';speaker.frequency.value=600;
+      const lp=actx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=4200;
+      speaker.connect(lp).connect(actx.destination);
+    }
+    actx.resume();return actx.currentTime+.01;
+  }catch{return null}
+};
+const note=(f,t,d,v,type,out=speaker)=>{
+  const o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.value=f;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.004);g.gain.setValueAtTime(v,t+d-.008);g.gain.linearRampToValueAtTime(0,t+d);
+  o.connect(g).connect(out);o.start(t);o.stop(t+d+.01);
+};
+/* Real keypad tones: each key is one row frequency plus one column frequency. */
+const dial=i=>{const t=line();if(t===null)return;note([697,770,852][i/3|0],t,.13,.13,'sine');note([1209,1336,1477][i%3],t,.13,.11,'sine')};
+/* One-voice beeps: [frequency, start, length] in seconds. */
+const beeps=list=>{const t=line();if(t===null)return;for(const[f,s,d]of list)note(f,t+s,d,.05,'square')};
+const FX={
+  message:[[1976,.24,.07],[1976,.36,.07]],
+  eaten:[[1568,.24,.09],[1175,.35,.09],[784,.46,.18]],
+  move:[[1318,0,.035]],
+  confirm:[[1318,0,.06],[1976,.08,.11]],
+  back:[[988,0,.07]]
+};
+const hush=()=>{if(!ringing)return;clearTimeout(ringing.timer);ringing.out.disconnect();ringing=null;$('ring').firstChild.textContent='Play';$('ring').setAttribute('aria-label','Play ringtone')};
+/* Ringtone: opening of W. A. Mozart, "Rondo alla Turca", K. 331 (1783).
+   Public domain. Notes checked against the Mutopia Project score
+   Mutopia-2015/08/13-108 (CC0-1.0). One-voice version for a phone speaker.
+   [note, length in sixteenths]; "-" is a rest. */
+const SCORE=`B4 1 A4 1 G#4 1 A4 1  C5 2 - 2 D5 1 C5 1 B4 1 C5 1  E5 2 - 2 F5 1 E5 1 D#5 1 E5 1
+B5 1 A5 1 G#5 1 A5 1 B5 1 A5 1 G#5 1 A5 1  C6 4 A5 2 C6 2
+B5 2 A5 2 G5 2 A5 2  B5 2 A5 2 G5 2 A5 2  B5 2 A5 2 G5 2 F#5 2  E5 4 - 8`;
+const SEMI={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+const RING=[...SCORE.matchAll(/(-|([A-G])(#?)(\d)) (\d)/g)].map(m=>[m[1]==='-'?0:440*2**((SEMI[m[2]]+(m[3]?1:0)-9)/12+(+m[4]-4)),+m[5]]);
+const STEP=.115,RLEN=RING.reduce((a,n)=>a+n[1],0)*STEP;
+const ringtone=()=>{
+  if(ringing)return hush();
+  if(!sound)setSound(true);
+  const t=line();if(t===null)return;
+  const out=actx.createGain();out.connect(speaker);
+  for(let k=0;k<2;k++){let at=t+k*RLEN;for(const[f,n]of RING){if(f)note(f,at,n*STEP*.9,.06,'square',out);at+=n*STEP}}
+  ringing={out,timer:setTimeout(hush,RLEN*2000)};
+  $('ring').firstChild.textContent='Stop';$('ring').setAttribute('aria-label','Stop ringtone');
+};
+const setSound=v=>{sound=v;if(!v)hush();$('sound').firstChild.textContent=v?'On':'Off';$('sound').setAttribute('aria-pressed',v)};
+let job=0;
+const press=async i=>{
+  clicks++;hush();dial(i);const had=i===8&&jar.read().n>0;seen.add(i);const me=++job;
+  document.querySelectorAll('.key').forEach((b,j)=>b.classList.toggle('on',j===i));
+  const r=await K[i].read();if(me!==job)return;
+  cur=r;beeps(had?FX.eaten:FX.message);$('ct').textContent=seen.size+'/9';type(r.say[tone]);
+  $('hh').textContent=K[i].id;
+  $('how').textContent=r.how+(seen.size===9?' All nine keys found.':'');
+};
+$('keys').addEventListener('click',e=>{const b=e.target.closest('.key');if(b)press(+b.id.slice(1))});
+const TONES=['Sweet','Sarcastic','Paranoid'],HELLO=['Hello, friend. Press anything!','Hello, stranger. Press something.','Who sent you? Press a key. Quietly.'];
+let at=1;
+$('list').innerHTML=TONES.map((t,i)=>`<li role="option" id="o${i}"><span>${t}</span></li>`).join('');
+const paint=()=>{TONES.forEach((_,i)=>{$('o'+i).classList.toggle('at',i===at);$('o'+i).setAttribute('aria-selected',i===tone)});$('list').setAttribute('aria-activedescendant','o'+at)};
+const move=d=>{at=(at+d+3)%3;paint();beeps(FX.move)};
+const confirmTone=()=>{beeps(FX.confirm);tone=at;paint();type(cur?cur.say[tone]:HELLO[tone])};
+paint();
+$('list').addEventListener('click',e=>{const o=e.target.closest('li');if(o){at=+o.id[1];confirmTone()}});
+$('up').addEventListener('click',()=>move(-1));
+$('dn').addEventListener('click',()=>move(1));
+$('ok').addEventListener('click',confirmTone);
+$('menu').addEventListener('click',()=>{$('list').focus({preventScroll:true});$('soft').scrollIntoView({block:'nearest',behavior:'smooth'})});
+$('back').addEventListener('click',()=>{beeps(FX.back);job++;cur=null;document.querySelectorAll('.key').forEach(b=>b.classList.remove('on'));type(HELLO[tone])});
+$('sound').addEventListener('click',()=>{setSound(!sound);beeps(FX.confirm)});
+$('ring').addEventListener('click',ringtone);
+addEventListener('keydown',e=>{
+  const inList=document.activeElement===$('list'),free=document.activeElement===document.body&&innerWidth>679;
+  if(inList||free){
+    if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();move(e.key==='ArrowUp'?-1:1);return}
+    if(e.key==='Enter'||inList&&e.key===' '){e.preventDefault();confirmTone();return}
+  }
+  if(/^[1-9]$/.test(e.key)&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey)press(e.key-1)});
+}
+</script>
+</body>
+</html>
