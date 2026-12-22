@@ -8,6 +8,8 @@
 
 <h3 align="center"><a href="https://4riadnabk.github.io/crumbs/">▶ Play with it in your browser</a></h3>
 
+<p align="center">Works on phones and computers. Nothing to install, no account needed.</p>
+
 ---
 
 ### What is it?
@@ -30,7 +32,18 @@ Pick its mood first. **Sweet** is kind about it. **Sarcastic** is not. **Paranoi
 | **Memory** | How many visits you have made. This one bakes a real cookie |
 | **Eat cookie** | Nothing. It erases every trace of you on this site |
 
-Lost? Open **Instructions** at the top of the page, press a key, and follow its pipe. Curious? **How it works** explains how your browser knows each thing.
+### Find your way around
+
+<table align="center">
+<tr>
+<td align="center"><a href="https://4riadnabk.github.io/crumbs/#instructions"><img src="instructions.png" alt="The Instructions screen: a yellow tube runs from the Eat cookie key to its description" width="300"></a></td>
+<td align="center"><a href="https://4riadnabk.github.io/crumbs/#how-it-works"><img src="how-it-works.png" alt="The How it works screen: a list of the nine keys with an explanation below" width="300"></a></td>
+</tr>
+<tr>
+<td align="center"><b><a href="https://4riadnabk.github.io/crumbs/#instructions">Instructions</a></b><br>Press a key and follow its tube.</td>
+<td align="center"><b><a href="https://4riadnabk.github.io/crumbs/#how-it-works">How it works</a></b><br>How your browser knows each thing.</td>
+</tr>
+</table>
 
 ### Is it spying on me?
 
@@ -40,7 +53,9 @@ No. Each key reads one small detail, and only when you press it. There is no acc
 
 ### Turn the sound on
 
-The keys play real phone keypad tones, and there is a ringtone too.
+<p align="center"><img src="beethoven.gif" alt="A small yellow pixel Beethoven dancing with a baton" width="192"></p>
+
+The keys play real phone keypad tones. Press **Play** next to Ringtone and Beethoven dances to Mozart. He is not happy about it.
 
 ---
 
